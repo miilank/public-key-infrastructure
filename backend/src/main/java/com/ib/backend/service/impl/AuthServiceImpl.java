@@ -1,0 +1,103 @@
+package com.ib.backend.service.impl;
+
+import com.ib.backend.dto.auth.RegisterRequestDTO;
+import com.ib.backend.dto.user.UserProfileDTO;
+import com.ib.backend.model.User;
+import com.ib.backend.model.enums.UserRole;
+import com.ib.backend.repository.UserRepository;
+import com.ib.backend.service.AuthService;
+import com.ib.backend.service.EmailService;
+import com.ib.backend.service.JwtService;
+import com.ib.backend.utils.CryptoUtils;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpStatusCodeException;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.io.IOException;
+import java.security.KeyFactory;
+import java.security.spec.KeySpec;
+import java.time.LocalDateTime;
+import java.util.Objects;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class AuthServiceImpl implements AuthService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
+    private final JwtService jwtService;
+
+    @Override
+    @Transactional
+    public UserProfileDTO register(RegisterRequestDTO request) {
+        if (!Objects.equals(request.getPassword(), request.getConfirmPassword())) {
+            throw new IllegalArgumentException("Passwords do not match.");
+        }
+
+        String email = request.getEmail().trim().toLowerCase();
+
+        if (userRepository.existsByEmail(email)) {
+            throw new IllegalArgumentException("User with this email already exists.");
+        }
+
+        User user = new User();
+        user.setEmail(email);
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setFirstName(request.getFirstName());
+        user.setLastName(request.getLastName());
+        user.setOrganization(request.getOrganization());
+        user.setRole(UserRole.USER); // TODO: CA kad bude
+        user.setActivated(false);
+
+        // verification token
+        user.setPublicKey(CryptoUtils.parsePublicKey(request.getPublicKey()));
+        user.setVerificationChallengeSolution(UUID.randomUUID().toString());
+
+        //activation token generation
+        String token = UUID.randomUUID().toString();
+        user.setActivationToken(token);
+        user.setActivationTokenExpiresAt(LocalDateTime.now().plusHours(24));
+
+        User saved = userRepository.save(user);
+
+        emailService.sendActivationEmail(saved);
+
+        return new UserProfileDTO(saved);
+    }
+
+    @Override
+    public void activate(String activationToken, String decryptedToken) {
+        User user = userRepository.findByActivationToken(activationToken).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Invalid activation token"));
+
+        if (user.isActivated()) {
+            throw new ResponseStatusException(HttpStatus.GONE, "Account already activated");
+        }
+        if (user.getActivationTokenExpiresAt().isBefore(LocalDateTime.now())){
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Token expired");
+        }
+
+        if(!decryptedToken.equals(user.getVerificationChallengeSolution())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Key verification challenge failed");
+        }
+
+        user.setActivated(true);
+        user.setActivationToken(null);
+        user.setActivationTokenExpiresAt(null);
+        userRepository.save(user);
+    }
+
+    @Override
+    public String getChallenge(String activationToken) {
+        User user = userRepository.findByActivationToken(activationToken).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Invalid activation token"));
+        return CryptoUtils.encrypt(user.getPublicKey(), user.getVerificationChallengeSolution());
+    }
+}

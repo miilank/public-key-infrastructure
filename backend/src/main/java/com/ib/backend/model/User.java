@@ -6,13 +6,15 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.security.PublicKey;
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "users")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Inheritance(strategy = InheritanceType.JOINED)
-public abstract class User {
+public class User {
 
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
@@ -26,9 +28,30 @@ public abstract class User {
     @Column(nullable = false)
     private String firstName;
 
+    @Column(nullable = false)
+    private String lastName;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private UserRole role;
+
+    @Column(nullable=false)
+    private String organization;
+
+    @Column(nullable = false)
+    private PublicKey publicKey;
+
+    @Column(nullable = false)
+    private boolean activated = false;
+
+    @Column
+    private String verificationChallengeSolution;
+
+    @Column
+    private String activationToken;
+
+    @Column
+    private LocalDateTime activationTokenExpiresAt;
 
 }
 
