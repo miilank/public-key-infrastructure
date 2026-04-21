@@ -39,7 +39,7 @@ public class User {
     private String organization;
 
     @Column(nullable = false)
-    private PublicKey publicKey;
+    private String publicKey;
 
     @Column(nullable = false)
     private boolean activated = false;

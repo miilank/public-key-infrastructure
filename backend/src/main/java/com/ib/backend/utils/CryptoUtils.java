@@ -1,18 +1,29 @@
 package com.ib.backend.utils;
 
 import javax.crypto.Cipher;
+import javax.crypto.spec.OAEPParameterSpec;
+import javax.crypto.spec.PSource;
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.security.KeyFactory;
 import java.security.PublicKey;
+import java.security.spec.MGF1ParameterSpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 
 public class CryptoUtils {
     private static byte[] rsaOperation(int cipherMode, Key key, byte[] data) {
         try {
-            Cipher cipher = Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding");
-            cipher.init(cipherMode, key);
+            Cipher cipher = Cipher.getInstance("RSA/ECB/OAEPPadding");
+
+            OAEPParameterSpec oaepParams = new OAEPParameterSpec(
+                    "SHA-256",
+                    "MGF1",
+                    new MGF1ParameterSpec("SHA-256"),
+                    PSource.PSpecified.DEFAULT
+            );
+
+            cipher.init(cipherMode, key, oaepParams);
             return cipher.doFinal(data);
         } catch (Exception e) {
             throw new RuntimeException("RSA operation failed", e);

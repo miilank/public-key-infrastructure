@@ -20,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.security.KeyFactory;
+import java.security.PublicKey;
 import java.security.spec.KeySpec;
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -57,8 +58,14 @@ public class AuthServiceImpl implements AuthService {
         user.setActivated(false);
 
         // verification token
-        user.setPublicKey(CryptoUtils.parsePublicKey(request.getPublicKey()));
+        String normalizedKey = request.getPublicKey()
+                .replaceAll("-----BEGIN PUBLIC KEY-----", "")
+                .replaceAll("-----END PUBLIC KEY-----", "")
+                .replaceAll("\\s", "");
+
+        user.setPublicKey(normalizedKey);
         user.setVerificationChallengeSolution(UUID.randomUUID().toString());
+        PublicKey key = CryptoUtils.parsePublicKey(user.getPublicKey());
 
         //activation token generation
         String token = UUID.randomUUID().toString();
@@ -98,6 +105,8 @@ public class AuthServiceImpl implements AuthService {
     public String getChallenge(String activationToken) {
         User user = userRepository.findByActivationToken(activationToken).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Invalid activation token"));
-        return CryptoUtils.encrypt(user.getPublicKey(), user.getVerificationChallengeSolution());
+
+        PublicKey key = CryptoUtils.parsePublicKey(user.getPublicKey());
+        return CryptoUtils.encrypt(key, user.getVerificationChallengeSolution());
     }
 }
