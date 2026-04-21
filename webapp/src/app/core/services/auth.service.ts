@@ -2,11 +2,18 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { catchError, map, switchMap, tap } from 'rxjs/operators';
 import { Observable, throwError } from 'rxjs';
+import { RegisterRequestDto } from '../../features/unregistered/registration/registration';
+import { ConfigService } from './config.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
+  constructor(
+    private http: HttpClient,
+    private config: ConfigService
+  ) {
+  }
 
   public tokenIsPresent() : boolean {    
     return !!this.getToken();
@@ -16,4 +23,16 @@ export class AuthService {
     return null;
   }
   
+  public register(req: RegisterRequestDto) : Observable<Object> {
+    return this.http.post(this.config.registerUrl, req);
+  }
+
+  public activateAccount(activationToken: string, challengeSolution: string) : Observable<Object> {
+    return this.http.post(this.config.activateUrl, {activationToken, challengeSolution});
+  }
+
+  public getChallenge(token: string): Observable<{ challenge: string }> {
+    return this.http.get<{ challenge: string }>(`${this.config.challengeUrl}?token=${token}`);
+  }
+
 }

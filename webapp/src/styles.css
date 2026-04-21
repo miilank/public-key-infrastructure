@@ -2,3 +2,38 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap');
 @import "tailwindcss";
+
+@theme {
+  --color-app-bg:  #F7F7F5;
+  --color-app-accent: #FDFBD4;
+  --color-app-accent-dark: #878672;
+  --color-app-dark: #1F1F1F;
+  --color-app-bg-darker: #F3F3F5;
+  --color-app-text-secondary: #B3B3B3;
+  --font-sans: 'Poppins', sans-serif;
+}
+
+.input-base {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: none;
+
+  background-color: var(--color-app-bg-darker);
+  height: 3rem;
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  border-width: 1.5px;
+  border-style: solid;
+  border-color: #D1D5DC;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-family: "Poppins", sans-serif;
+  color: #000000;
+  outline: none;
+}
+
+textarea.input-base {
+ height: auto;
+}
