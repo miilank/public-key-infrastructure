@@ -22,9 +22,9 @@ public class CertificateController {
 
     @GetMapping("/my")
     public ResponseEntity<List<CertificateDTO>> getMyCertificates(
-            @AuthenticationPrincipal UserDetails userDetails) {
+            @AuthenticationPrincipal String email) {
         return ResponseEntity.ok(
-                certificateService.getMyCertificates(userDetails.getUsername())
+                certificateService.getMyCertificates(email)
         );
     }
 }

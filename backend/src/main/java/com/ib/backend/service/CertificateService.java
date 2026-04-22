@@ -23,6 +23,7 @@ public class CertificateService {
     }
 
     public List<CertificateDTO> getMyCertificates(String email) {
+        System.out.println("Looking for user with email: " + email);
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
