@@ -1,6 +1,6 @@
 <div class="min-h-screen flex flex-col bg-linear-to-b from-[#FDFBD4] to-[#f7f7f7] font-poppins">
     <!-- Header -->
-    <app-header [showAuthButtons]="true"></app-header>
+    <app-header [showAuthButtons]="false"></app-header>
 
     <!-- Centered form card -->
     <main class="flex-1 flex items-center justify-center px-4 py-8">
@@ -115,49 +115,6 @@
         }
         </div>
 
-        <!-- Row 3 -->
-        <div class="grid grid-cols-2 gap-4">
-            <!-- Password -->
-            <div class="flex flex-col gap-2">
-            <label class="text-white font-normal font-poppins">Password</label>
-            <input
-                type="password"
-                name="password"
-                [(ngModel)]="password"
-                #passwordCtrl="ngModel"
-                required
-                minlength="6"
-                class="input-base w-full"
-                placeholder="Password"
-            />
-            @if (passwordCtrl.invalid && (passwordCtrl.dirty || passwordCtrl.touched)) {
-                <p class="text-red-400 text-xs">
-                @if (passwordCtrl.errors?.['required']) { <span>Password is required.</span> }
-                @if (passwordCtrl.errors?.['minlength']) { <span>Password must be at least 8 characters.</span> }
-                </p>
-            }
-            </div>
-
-            <!-- Confirm Password -->
-            <div class="flex flex-col gap-2">
-            <label class="text-white font-normal font-poppins">Confirm Password</label>
-            <input
-                type="password"
-                name="confirmPassword"
-                [(ngModel)]="confirmPassword"
-                #confirmCtrl="ngModel"
-                required
-                class="input-base w-full"
-                placeholder="Confirm Password"
-            />
-            @if (confirmCtrl.invalid && (confirmCtrl.dirty || confirmCtrl.touched)) {
-                <p class="text-red-400 text-xs">
-                @if (confirmCtrl.errors?.['required']) { <span>Confirm password is required.</span> }
-                </p>
-            }
-            </div>
-        </div>
-
         <!-- Register button -->
         <div class="pt-4">
             <button
@@ -189,13 +146,13 @@
             </div>
             <h2 class="text-lg font-semibold text-gray-900">Registration Successful!</h2>
             <p class="text-sm text-gray-600">
-            Please check your email at <span class="font-medium">{{ email }}</span> to activate your account.
+            Activation email sent to <span class="font-medium">{{ email }}</span>.
             </p>
             <button
             (click)="closeSuccessPopup()"
             class="mt-4 px-6 py-2 rounded-full text-sm bg-app-accent text-app-dark hover:bg-app-accent-dark transition"
             >
-            Go to Sign In
+            Go to home
             </button>
         </div>
         </div>

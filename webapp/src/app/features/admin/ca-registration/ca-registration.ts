@@ -20,7 +20,7 @@ export interface CaRegisterRequestDto {
   templateUrl: './ca-registration.html',
 })
 export class CaRegistrationComponent {
-firstName = '';
+  firstName = '';
   lastName = '';
   email = '';
   organization = '';
@@ -41,17 +41,15 @@ firstName = '';
   onSubmit() {
     this.isSubmitting = true;
 
-    let req: RegisterRequestDto = {
+    let req: CaRegisterRequestDto = {
       email: this.email,
-      password: this.password,
-      confirmPassword: this.confirmPassword,
       firstName: this.firstName,
       lastName: this.lastName,
       organization: this.organization,
       publicKey: this.publicKey
     }
 
-    this.authService.register(req).subscribe({
+    this.authService.registerCA(req).subscribe({
         next: () => {
           this.isSubmitting = false;
           this.registrationSuccess = true;
