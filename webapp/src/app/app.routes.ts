@@ -1,6 +1,9 @@
 import { Routes } from '@angular/router';
 import { RegistrationComponent } from './features/unregistered/registration/registration';
 import { UserActivationComponent } from './features/unregistered/user-activation/user-activation';
+import { CaRegistrationComponent } from './features/admin/ca-registration/ca-registration';
+import { CreateOrganizationComponent } from './features/admin/create-organization/create-organization';
+import { CAActivationComponent } from './features/unregistered/ca-activation/ca-activation';
 import {LoginComponent} from './features/unregistered/login/login';
 import {CertificateListComponent} from './features/registered/certificates/certificate-list/certificate-list.component';
 
@@ -8,6 +11,12 @@ import {CertificateListComponent} from './features/registered/certificates/certi
 export const routes: Routes = [
     { path: 'register', component: RegistrationComponent },
     { path: 'activate', component: UserActivationComponent},
+    { path: 'activate-ca', component: CAActivationComponent},
     { path: 'signin', component: LoginComponent },
-    { path: 'my-certificates', component: CertificateListComponent }
+    { path: 'my-certificates', component: CertificateListComponent },
+    { path: 'admin', children: [
+      { path: 'register-ca', component: CaRegistrationComponent },
+      { path: 'create-organization', component: CreateOrganizationComponent}
+      ]
+  }
 ];

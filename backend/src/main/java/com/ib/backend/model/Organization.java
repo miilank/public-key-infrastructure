@@ -13,13 +13,14 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Organization {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+    @Column(nullable = false, unique = true)
     private String name;
 
+    @Column
     @OneToMany(mappedBy = "organization")
     private List<User> members;
 }

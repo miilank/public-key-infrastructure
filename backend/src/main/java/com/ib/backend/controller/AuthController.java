@@ -1,9 +1,11 @@
 package com.ib.backend.controller;
 
 import com.ib.backend.dto.auth.ActivationChallengeDTO;
+import com.ib.backend.dto.auth.CAActivationDTO;
 import com.ib.backend.dto.auth.LoginRequestDTO;
 import com.ib.backend.dto.auth.LoginResponseDTO;
 import com.ib.backend.dto.auth.RegisterRequestDTO;
+import com.ib.backend.dto.auth.CACreationDTO;
 import com.ib.backend.dto.user.UserProfileDTO;
 import com.ib.backend.service.AuthService;
 import jakarta.validation.Valid;
@@ -44,6 +46,16 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
 
+    @PostMapping("/register-ca")
+    public ResponseEntity<Void> registerCA(@Valid @RequestBody CACreationDTO request) {
+        authService.registerCA(request);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/activate-ca")
+    public ResponseEntity<Void> activateCA(@Valid @RequestBody CAActivationDTO request) {
+        authService.activateCA(request);
+        return ResponseEntity.ok().build();
     // POST /api/auth/login
     @PostMapping("/login")
     public ResponseEntity<LoginResponseDTO> login(@RequestBody LoginRequestDTO request) {
