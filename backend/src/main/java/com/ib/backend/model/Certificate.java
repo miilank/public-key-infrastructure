@@ -37,6 +37,7 @@ public class Certificate {
     @Enumerated(EnumType.STRING)
     private CertificateStatus status;
 
+    @Column(unique = true)
     private String serialNumber;
 
     // CA certificate that signed this certificate (null for Root CA)

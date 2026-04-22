@@ -40,7 +40,7 @@ export class LoginComponent {
       next: () => {
         this.isSubmitting = false;
         this.cdr.detectChanges();
-        this.router.navigate(['/dashboard']);
+        this.router.navigate(['/my-certificates']);
       },
       error: (err) => {
         this.isSubmitting = false;
