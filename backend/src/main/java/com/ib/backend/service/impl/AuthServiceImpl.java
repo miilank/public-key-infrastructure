@@ -1,5 +1,7 @@
 package com.ib.backend.service.impl;
 
+import com.ib.backend.dto.auth.LoginRequestDTO;
+import com.ib.backend.dto.auth.LoginResponseDTO;
 import com.ib.backend.dto.auth.RegisterRequestDTO;
 import com.ib.backend.dto.user.UserProfileDTO;
 import com.ib.backend.model.User;
@@ -14,14 +16,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.HttpStatusCodeException;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.io.IOException;
-import java.security.KeyFactory;
 import java.security.PublicKey;
-import java.security.spec.KeySpec;
 import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
@@ -108,5 +105,24 @@ public class AuthServiceImpl implements AuthService {
 
         PublicKey key = CryptoUtils.parsePublicKey(user.getPublicKey());
         return CryptoUtils.encrypt(key, user.getVerificationChallengeSolution());
+    }
+
+    @Override
+    public LoginResponseDTO login(LoginRequestDTO request) {
+        String email = request.getEmail().trim().toLowerCase();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials"));
+
+        if (!user.isActivated()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account not activated");
+        }
+
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
+        }
+
+        String token = jwtService.generateToken(user);
+        return new LoginResponseDTO(token, user.getRole().name());
     }
 }

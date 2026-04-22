@@ -4,25 +4,37 @@ import { catchError, map, switchMap, tap } from 'rxjs/operators';
 import { Observable, throwError } from 'rxjs';
 import { RegisterRequestDto } from '../../features/unregistered/registration/registration';
 import { ConfigService } from './config.service';
+export interface LoginRequestDto {
+  email: string;
+  password: string;
+}
 
+export interface LoginResponseDto {
+  accessToken: string;
+  role: string;
+}
 @Injectable({
   providedIn: 'root',
 })
+
 export class AuthService {
   constructor(
     private http: HttpClient,
     private config: ConfigService
   ) {
   }
+  private accessToken: string | null = null;
+  private userRole: string | null = null;
 
-  public tokenIsPresent() : boolean {    
+
+  public tokenIsPresent() : boolean {
     return !!this.getToken();
   }
 
   public getToken() : string | null {
-    return null;
+    return this.accessToken;
   }
-  
+
   public register(req: RegisterRequestDto) : Observable<Object> {
     return this.http.post(this.config.registerUrl, req);
   }
@@ -34,5 +46,21 @@ export class AuthService {
   public getChallenge(token: string): Observable<{ challenge: string }> {
     return this.http.get<{ challenge: string }>(`${this.config.challengeUrl}?token=${token}`);
   }
+  public login(req: LoginRequestDto): Observable<LoginResponseDto> {
+    return this.http.post<LoginResponseDto>(this.config.loginUrl, req).pipe(
+      tap(response => {
+        this.accessToken = response.accessToken;
+        this.userRole = response.role;
+      })
+    );
+  }
 
+  public getRole(): string | null {
+    return this.userRole;
+  }
+
+  public logout(): void {
+    this.accessToken = null;
+    this.userRole = null;
+  }
 }

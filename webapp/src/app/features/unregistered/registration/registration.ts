@@ -3,7 +3,7 @@ import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HeaderComponent } from "../../shared/header.component";
 import { AuthService } from '../../../core/services/auth.service';
-import { Router } from '@angular/router';
+import {Router, RouterLink} from '@angular/router';
 
 export interface RegisterRequestDto {
   email: string;
@@ -17,7 +17,7 @@ export interface RegisterRequestDto {
 
 @Component({
   selector: 'app-register',
-  imports: [CommonModule, FormsModule, HeaderComponent],
+  imports: [CommonModule, FormsModule, HeaderComponent, RouterLink],
   templateUrl: './registration.html'
 })
 export class RegistrationComponent {

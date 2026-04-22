@@ -1,6 +1,8 @@
 package com.ib.backend.controller;
 
 import com.ib.backend.dto.auth.ActivationChallengeDTO;
+import com.ib.backend.dto.auth.LoginRequestDTO;
+import com.ib.backend.dto.auth.LoginResponseDTO;
 import com.ib.backend.dto.auth.RegisterRequestDTO;
 import com.ib.backend.dto.user.UserProfileDTO;
 import com.ib.backend.service.AuthService;
@@ -40,6 +42,12 @@ public class AuthController {
         Map<String, String> response = new HashMap<>();
         response.put("challenge", authService.getChallenge(token));
         return ResponseEntity.ok(response);
+    }
+
+    // POST /api/auth/login
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponseDTO> login(@RequestBody LoginRequestDTO request) {
+        return ResponseEntity.ok(authService.login(request));
     }
 }
 

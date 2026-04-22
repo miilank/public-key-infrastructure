@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { HeaderComponent } from "../../shared/header.component";
 import { AuthService } from '../../../core/services/auth.service';
 import { Router } from '@angular/router';
+import {RegisterRequestDto} from '../../unregistered/registration/registration';
 
 export interface CaRegisterRequestDto {
   email: string;
