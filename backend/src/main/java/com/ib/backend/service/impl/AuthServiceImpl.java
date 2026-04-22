@@ -1,6 +1,8 @@
 package com.ib.backend.service.impl;
 
 import com.ib.backend.dto.auth.CAActivationDTO;
+import com.ib.backend.dto.auth.LoginRequestDTO;
+import com.ib.backend.dto.auth.LoginResponseDTO;
 import com.ib.backend.dto.auth.RegisterRequestDTO;
 import com.ib.backend.dto.auth.CACreationDTO;
 import com.ib.backend.dto.user.UserProfileDTO;
@@ -179,5 +181,21 @@ public class AuthServiceImpl implements AuthService {
 
         userRepository.save(user);
         organizationRepository.save(org);
+    public LoginResponseDTO login(LoginRequestDTO request) {
+        String email = request.getEmail().trim().toLowerCase();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials"));
+
+        if (!user.isActivated()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account not activated");
+        }
+
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
+        }
+
+        String token = jwtService.generateToken(user);
+        return new LoginResponseDTO(token, user.getRole().name());
     }
 }
