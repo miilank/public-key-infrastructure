@@ -56,6 +56,8 @@ public class AuthController {
     public ResponseEntity<Void> activateCA(@Valid @RequestBody CAActivationDTO request) {
         authService.activateCA(request);
         return ResponseEntity.ok().build();
+
+    }
     // POST /api/auth/login
     @PostMapping("/login")
     public ResponseEntity<LoginResponseDTO> login(@RequestBody LoginRequestDTO request) {

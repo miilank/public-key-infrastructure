@@ -17,6 +17,9 @@ public class Organization {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+    @OneToOne(mappedBy = "organization", cascade = CascadeType.ALL)
+    private OrganizationKey encryptionKey;
+
     @Column(nullable = false, unique = true)
     private String name;
 
