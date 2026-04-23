@@ -160,7 +160,7 @@ public class AuthServiceImpl implements AuthService {
         if (user.isActivated()) {
             throw new ResponseStatusException(HttpStatus.GONE, "Account already activated");
         }
-        if (user.getActivationTokenExpiresAt().isBefore(LocalDateTime.now())){
+        if (user.getActivationTokenExpiresAt().isBefore(LocalDateTime.now())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Token expired");
         }
 
@@ -168,7 +168,7 @@ public class AuthServiceImpl implements AuthService {
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Error finding given organization. It may have been deleted.")
         );
 
-        if(!request.getChallengeSolution().equals(user.getVerificationChallengeSolution())) {
+        if (!request.getChallengeSolution().equals(user.getVerificationChallengeSolution())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Key verification challenge failed");
         }
 
@@ -181,6 +181,7 @@ public class AuthServiceImpl implements AuthService {
 
         userRepository.save(user);
         organizationRepository.save(org);
+    }
     public LoginResponseDTO login(LoginRequestDTO request) {
         String email = request.getEmail().trim().toLowerCase();
 
