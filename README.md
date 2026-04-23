@@ -1,12 +1,12 @@
 # Public Key Infrastructure
 
-### 🟢 Pregled sistema
+### Pregled sistema
 
 Sistem implementira infrastrukturu javnih ključeva (PKI) koja podržava centralizovano izdavanje, čuvanje i upravljanje digitalnim sertifikatima prema X.509 standardu.
 
 ---
 
-### 🟢 Korisničke uloge
+### Korisničke uloge
 
 | Uloga | Prava |
 |---|---|
@@ -16,7 +16,7 @@ Sistem implementira infrastrukturu javnih ključeva (PKI) koja podržava central
 
 ---
 
-### 🟢 Kriptografska arhitektura
+### Kriptografska arhitektura
 
 Svaki sertifikat sadrži sljedeće atribute:
 
@@ -66,7 +66,7 @@ Privatni ključ se čuva u `encryptedPrivateKey` koloni u tabeli `certificates`,
 
 Privatni ključ se nikad ne čuva u plaintext obliku.
 
-### 🟢 Proces potpisivanja sertifikata
+### Proces potpisivanja sertifikata
 
 Kada issuer (Root CA ili Intermediate CA) potpisuje novi sertifikat:
 
@@ -83,7 +83,7 @@ Provjera potpisa funkcioniše obrnuto: uzima se javni ključ issuera iz njegovog
 
 ---
 
-### 🟢 Hijerarhija ključeva
+### Hijerarhija ključeva
 
 Sistem koristi trostepenu hijerarhiju ključeva za zaštitu privatnih ključeva sertifikata.
 
@@ -116,7 +116,7 @@ masterKey (AES-256-GCM)
 
 ---
 
-### 🟢 Algoritam – AES-256-GCM
+### Algoritam – AES-256-GCM
 
 Specifikacija nalaže da se kriptografski algoritmi dobro istraže i da se primijene dobre prakse. Na osnovu toga odabran je AES-256-GCM kao algoritam za svu simetričnu enkripciju u sistemu.
 
@@ -126,7 +126,7 @@ Svaka enkripcija generiše novi nasumični IV (Initialization Vector) od 12 bajt
 
 ---
 
-### 🟢 Lanac povjerenja
+### Lanac povjerenja
 
 ```
 Root CA (self-signed, issuer = null)
@@ -140,7 +140,7 @@ Root CA (self-signed, issuer = null)
 
 ---
 
-### 🟢 Servisi
+### Servisi
 
 ### CryptoService
 
@@ -198,7 +198,7 @@ Bavi se upravljanjem ključevima:
 
 ---
 
-### 🟢 Tehnologije
+### Tehnologije
 
 - Java 21, Spring Boot 4
 - PostgreSQL
