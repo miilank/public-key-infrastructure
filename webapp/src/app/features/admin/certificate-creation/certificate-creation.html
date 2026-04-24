@@ -1,0 +1,280 @@
+<div class="min-h-screen flex flex-col bg-linear-to-b from-[#FDFBD4] to-[#f7f7f7] font-poppins">
+  <app-header [showAuthButtons]="true"></app-header>
+
+  <main class="flex-1 flex items-center justify-center px-4 py-8">
+    <div class="w-full max-w-4xl bg-[#181818] rounded-md px-8 py-10 md:px-16 md:py-12 shadow-xl">
+
+      <h1 class="text-white text-xl font-semibold font-poppins mb-8">Create Certificate</h1>
+
+      <form #certForm="ngForm" (ngSubmit)="certForm.valid && publicKeyBase64 && onSubmit()" class="space-y-6">
+
+        <!-- Row 1: Common Name + Email -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Common Name</label>
+            <input
+              type="text"
+              name="commonName"
+              [(ngModel)]="commonName"
+              #commonNameCtrl="ngModel"
+              required
+              minlength="2"
+              class="input-base w-full"
+              placeholder="Common Name"
+            />
+            @if (commonNameCtrl.invalid && (commonNameCtrl.dirty || commonNameCtrl.touched)) {
+              <p class="text-red-400 text-xs">
+                @if (commonNameCtrl.errors?.['required']) { <span>Common name is required.</span> }
+                @if (commonNameCtrl.errors?.['minlength']) { <span>Must be at least 2 characters.</span> }
+              </p>
+            }
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Email</label>
+            <input
+              type="email"
+              name="email"
+              [(ngModel)]="email"
+              #emailCtrl="ngModel"
+              required
+              email
+              class="input-base w-full"
+              placeholder="Email"
+            />
+            @if (emailCtrl.invalid && (emailCtrl.dirty || emailCtrl.touched)) {
+              <p class="text-red-400 text-xs">
+                @if (emailCtrl.errors?.['required']) { <span>Email is required.</span> }
+                @if (emailCtrl.errors?.['email']) { <span>Please enter a valid email address.</span> }
+              </p>
+            }
+          </div>
+        </div>
+
+        <!-- Row 2: Organization + Organization Unit -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Organization</label>
+            <input
+              type="text"
+              name="organizationName"
+              [(ngModel)]="organizationName"
+              #orgCtrl="ngModel"
+              required
+              minlength="2"
+              class="input-base w-full"
+              placeholder="Organization"
+            />
+            @if (orgCtrl.invalid && (orgCtrl.dirty || orgCtrl.touched)) {
+              <p class="text-red-400 text-xs">
+                @if (orgCtrl.errors?.['required']) { <span>Organization is required.</span> }
+                @if (orgCtrl.errors?.['minlength']) { <span>Must be at least 2 characters.</span> }
+              </p>
+            }
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Organization Unit</label>
+            <input
+              type="text"
+              name="organizationUnit"
+              [(ngModel)]="organizationUnit"
+              class="input-base w-full"
+              placeholder="Organization Unit (optional)"
+            />
+          </div>
+        </div>
+
+        <!-- Row 3: Locality + State + Country -->
+        <div class="grid grid-cols-3 gap-4">
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Locality</label>
+            <input
+              type="text"
+              name="locality"
+              [(ngModel)]="locality"
+              class="input-base w-full"
+              placeholder="City (optional)"
+            />
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">State</label>
+            <input
+              type="text"
+              name="state"
+              [(ngModel)]="state"
+              class="input-base w-full"
+              placeholder="State (optional)"
+            />
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Country</label>
+            <input
+              type="text"
+              name="country"
+              [(ngModel)]="country"
+              maxlength="2"
+              class="input-base w-full"
+              placeholder="CC (optional)"
+            />
+          </div>
+        </div>
+
+        <!-- Row 4: Valid From + Valid To -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Valid From</label>
+            <input
+              type="datetime-local"
+              name="validFrom"
+              [(ngModel)]="validFrom"
+              #validFromCtrl="ngModel"
+              required
+              class="input-base w-full"
+            />
+            @if (validFromCtrl.invalid && (validFromCtrl.dirty || validFromCtrl.touched)) {
+              <p class="text-red-400 text-xs"><span>Start date is required.</span></p>
+            }
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Valid To</label>
+            <input
+              type="datetime-local"
+              name="validTo"
+              [(ngModel)]="validTo"
+              #validToCtrl="ngModel"
+              required
+              class="input-base w-full"
+            />
+            @if (validToCtrl.invalid && (validToCtrl.dirty || validToCtrl.touched)) {
+              <p class="text-red-400 text-xs"><span>End date is required.</span></p>
+            }
+          </div>
+        </div>
+
+        <!-- Row 5: Certificate Type + Issuer ID -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Certificate Type</label>
+            <select
+              name="type"
+              [(ngModel)]="type"
+              #typeCtrl="ngModel"
+              required
+              class="input-base w-full"
+            >
+              @for (t of certificateTypes; track t) {
+                <option [value]="t">{{ t }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Issuer Certificate ID</label>
+            <input
+              type="number"
+              name="issuerCertificateId"
+              [(ngModel)]="issuerCertificateId"
+              class="input-base w-full"
+              placeholder="Leave empty for self-signed"
+            />
+          </div>
+        </div>
+
+        <!-- Public Key File Upload -->
+        <div class="flex flex-col gap-2">
+          <label class="text-white font-normal font-poppins">Public Key File</label>
+          <label
+            class="flex flex-col items-center justify-center w-full border-2 border-dashed border-gray-500 rounded-lg py-6 px-4 cursor-pointer hover:border-app-accent transition-colors"
+            [class.border-app-accent]="publicKeyBase64"
+          >
+            <svg class="w-8 h-8 mb-2" [class.text-app-accent]="publicKeyBase64" [class.text-gray-400]="!publicKeyBase64" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            @if (publicKeyBase64) {
+              <span class="text-app-accent text-sm font-medium">{{ publicKeyFileName }}</span>
+              <span class="text-gray-400 text-xs mt-1">Click to replace</span>
+            } @else {
+              <span class="text-gray-400 text-sm">Click to upload <span class="text-white">.pem</span> or <span class="text-white">.pub</span> file</span>
+            }
+            <input
+              type="file"
+              accept=".pem,.pub,.key,.txt"
+              class="hidden"
+              (change)="onFileSelected($event)"
+            />
+          </label>
+          @if (certForm.submitted && !publicKeyBase64) {
+            <p class="text-red-400 text-xs"><span>Public key file is required.</span></p>
+          }
+        </div>
+
+        <!-- Submit -->
+        <div class="pt-4">
+          <button
+            type="submit"
+            [disabled]="certForm.invalid || !publicKeyBase64 || isSubmitting"
+            class="w-full bg-app-accent text-black text-sm font-normal font-poppins py-3 rounded-lg hover:bg-app-accent-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            @if (isSubmitting) {
+              <span>Creating...</span>
+            } @else {
+              <span>Create Certificate</span>
+            }
+          </button>
+        </div>
+
+        <p class="text-center text-sm text-gray-400 font-poppins">
+          <a routerLink="/certificates" class="text-app-accent hover:text-app-accent-dark transition-colors">Back to Certificates</a>
+        </p>
+
+      </form>
+    </div>
+
+    <!-- Success Modal -->
+    @if (creationSuccess) {
+      <div class="fixed inset-0 z-50 flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/50"></div>
+        <div class="relative z-10 w-full max-w-sm bg-white rounded-2xl shadow-xl p-6">
+          <div class="text-center space-y-4">
+            <div class="flex justify-center">
+              <svg class="w-16 h-16 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+            </div>
+            <h2 class="text-lg font-semibold text-gray-900">Certificate Created!</h2>
+            <p class="text-sm text-gray-600">Your certificate has been successfully created.</p>
+            <button
+              (click)="closeSuccessPopup()"
+              class="mt-4 px-6 py-2 rounded-full text-sm bg-app-accent text-app-dark hover:bg-app-accent-dark transition"
+            >
+              View Certificates
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (creationError) {
+      <div class="fixed top-4 right-4 z-50 bg-red-50 border border-red-200 rounded-lg p-4 shadow-lg max-w-md">
+        <div class="flex items-start gap-3">
+          <svg class="w-5 h-5 text-red-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <div class="flex-1">
+            <p class="text-sm text-red-800">{{ creationError }}</p>
+          </div>
+          <button (click)="creationError = null" class="text-red-500 hover:text-red-700">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    }
+
+  </main>
+</div>

@@ -1,10 +1,16 @@
 package com.ib.backend.service;
 
+import com.ib.backend.dto.certificate.CertificateCreationDTO;
 import com.ib.backend.dto.certificate.CertificateDTO;
+import com.ib.backend.model.Certificate;
 
+import java.security.NoSuchAlgorithmException;
+import java.security.PrivateKey;
 import java.util.List;
 
 public interface CertificateService {
 
     List<CertificateDTO> getMyCertificates(String email);
+
+    Certificate createCertificate(CertificateCreationDTO request) throws Exception;
 }

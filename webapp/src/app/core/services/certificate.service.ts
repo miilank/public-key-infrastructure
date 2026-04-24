@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { ConfigService } from './config.service';
+import { CertificateCreationDTO } from '../../features/admin/certificate-creation/certificate-creation';
 
 export interface CertificateDTO {
   id: number;
@@ -26,5 +27,9 @@ export class CertificateService {
 
   getMyCertificates(): Observable<CertificateDTO[]> {
     return this.http.get<CertificateDTO[]>(`${this.config.baseUrl}/certificates/my`);
+  }
+
+  createCertificate(req: CertificateCreationDTO) : Observable<Object> {
+    return this.http.post(`${this.config.baseUrl}/certificates/`, req);
   }
 }

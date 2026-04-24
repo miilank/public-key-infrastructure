@@ -10,6 +10,7 @@ import java.security.Security;
 public class BackendApplication {
 
 	public static void main(String[] args) {
+		Security.addProvider(new BouncyCastleProvider());
 		SpringApplication.run(BackendApplication.class, args);
 	}
 
