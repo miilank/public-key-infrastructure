@@ -13,6 +13,7 @@ import com.ib.backend.repository.OrganizationRepository;
 import com.ib.backend.repository.UserRepository;
 import com.ib.backend.service.CertificateService;
 import com.ib.backend.service.KeyManagementService;
+import jakarta.persistence.criteria.Root;
 import lombok.AllArgsConstructor;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x500.X500NameBuilder;
@@ -65,47 +66,33 @@ public class CertificateServiceImpl implements CertificateService {
 
     public Certificate createCertificate(CertificateCreationDTO request) throws Exception {
         //TODO: auth checking
-        Certificate cert;
-        PrivateKey privateKey;
+        PrivateKey signingKey;
+        PrivateKey privateKey = null;
         KeyFactory keyFactory = KeyFactory.getInstance("RSA");
 
-        if (request.getType() == CertificateType.END_ENTITY) {
+        if (request.getType() == CertificateType.INTERMEDIATE || request.getType() == CertificateType.ROOT) {
+            byte[] keyBytes = Base64.getDecoder().decode(request.getPrivateKeyBase64());
+            PKCS8EncodedKeySpec spec = new PKCS8EncodedKeySpec(keyBytes);
+            privateKey = keyFactory.generatePrivate(spec);
+        }
+
+        if (request.getType() == CertificateType.END_ENTITY || request.getType() == CertificateType.INTERMEDIATE) {
             Organization org = organizationRepository.findById(request.getOrganizationId()).orElseThrow(() ->
                     new ResponseStatusException(HttpStatus.NOT_FOUND, "Organization not found."));
             String decryptedKey = keyManagementService.decryptPrivateKey(org.getEncryptionKey().getEncryptedKey(), org);
             byte[] issuerKeyBytes = Base64.getDecoder().decode(decryptedKey);
 
             PKCS8EncodedKeySpec issuerSpec = new PKCS8EncodedKeySpec(issuerKeyBytes);
-            PrivateKey issuerPrivateKey = keyFactory.generatePrivate(issuerSpec);
-
-            cert = createCertificate(request, issuerPrivateKey);
+            signingKey = keyFactory.generatePrivate(issuerSpec);
+        } else if (request.getType() == CertificateType.ROOT) {
+            signingKey = privateKey;
         } else {
-            byte[] keyBytes = Base64.getDecoder().decode(request.getPrivateKeyBase64());
-            PKCS8EncodedKeySpec spec = new PKCS8EncodedKeySpec(keyBytes);
-            privateKey = keyFactory.generatePrivate(spec);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Certificate type null or unrecognized.");
+        }
 
-            switch (request.getType()) {
-                case ROOT: {
-                    cert = createCertificate(request, privateKey);
-                    break;
-                }
-                case INTERMEDIATE: {
-                    Organization org = organizationRepository.findById(request.getOrganizationId()).orElseThrow(() ->
-                            new ResponseStatusException(HttpStatus.NOT_FOUND, "Organization not found."));
-                    String decryptedKey = keyManagementService.decryptPrivateKey(org.getEncryptionKey().getEncryptedKey(), org);
-                    byte[] issuerKeyBytes = Base64.getDecoder().decode(decryptedKey);
+        Certificate cert = createCertificate(request, signingKey);
 
-                    PKCS8EncodedKeySpec issuerSpec = new PKCS8EncodedKeySpec(issuerKeyBytes);
-                    PrivateKey issuerPrivateKey = keyFactory.generatePrivate(issuerSpec);
-
-                    cert = createCertificate(request, issuerPrivateKey);
-                    break;
-                }
-                case null, default: {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Bad or missing certificate type");
-                }
-            }
-
+        if (request.getType() == CertificateType.INTERMEDIATE || request.getType() == CertificateType.ROOT) {
             Organization organization = cert.getOrganization();
             if (organization == null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -114,7 +101,6 @@ public class CertificateServiceImpl implements CertificateService {
 
             String encryptedKey = keyManagementService.encryptPrivateKey(request.getPrivateKeyBase64(), organization);
             cert.setEncryptedPrivateKey(encryptedKey);
-
         }
 
         certificateRepository.save(cert);
