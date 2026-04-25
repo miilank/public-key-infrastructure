@@ -1,4 +1,4 @@
-<div class="min-h-screen flex flex-col bg-linear-to-b from-[#FDFBD4] to-[#f7f7f7] font-poppins">
+<div class="min-h-screen flex flex-col bg-linear-to-b from-app-accent to-[#f7f7f7] font-poppins">
   <app-header [showAuthButtons]="true"></app-header>
 
   <main class="flex-1 flex items-center justify-center px-4 py-8">
@@ -6,7 +6,7 @@
 
       <h1 class="text-white text-xl font-semibold font-poppins mb-8">Create Certificate</h1>
 
-      <form #certForm="ngForm" (ngSubmit)="certForm.valid && publicKeyBase64 && onSubmit()" class="space-y-6">
+      <form #certForm="ngForm" (ngSubmit)="certForm.valid && subjectPublicKeyBase64 && onSubmit()" class="space-y-6">
 
         <!-- Row 1: Common Name + Email -->
         <div class="grid grid-cols-2 gap-4">
@@ -189,12 +189,12 @@
           <label class="text-white font-normal font-poppins">Public Key File</label>
           <label
             class="flex flex-col items-center justify-center w-full border-2 border-dashed border-gray-500 rounded-lg py-6 px-4 cursor-pointer hover:border-app-accent transition-colors"
-            [class.border-app-accent]="publicKeyBase64"
+            [class.border-app-accent]="subjectPublicKeyBase64"
           >
-            <svg class="w-8 h-8 mb-2" [class.text-app-accent]="publicKeyBase64" [class.text-gray-400]="!publicKeyBase64" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="w-8 h-8 mb-2" [class.text-app-accent]="subjectPublicKeyBase64" [class.text-gray-400]="!subjectPublicKeyBase64" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
             </svg>
-            @if (publicKeyBase64) {
+            @if (subjectPublicKeyBase64) {
               <span class="text-app-accent text-sm font-medium">{{ publicKeyFileName }}</span>
               <span class="text-gray-400 text-xs mt-1">Click to replace</span>
             } @else {
@@ -204,19 +204,49 @@
               type="file"
               accept=".pem,.pub,.key,.txt"
               class="hidden"
-              (change)="onFileSelected($event)"
+              (change)="onPublicFileSelected($event)"
             />
           </label>
-          @if (certForm.submitted && !publicKeyBase64) {
+          @if (certForm.submitted && !subjectPublicKeyBase64) {
             <p class="text-red-400 text-xs"><span>Public key file is required.</span></p>
           }
         </div>
+
+        <!-- Private Key File Upload -->
+        @if (type=='ROOT') {
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Private Key File</label>
+            <label
+              class="flex flex-col items-center justify-center w-full border-2 border-dashed border-gray-500 rounded-lg py-6 px-4 cursor-pointer hover:border-app-accent transition-colors"
+              [class.border-app-accent]="subjectPrivateKeyBase64"
+            >
+              <svg class="w-8 h-8 mb-2" [class.text-app-accent]="subjectPublicKeyBase64" [class.text-gray-400]="!subjectPublicKeyBase64" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+              @if (subjectPrivateKeyBase64) {
+                <span class="text-app-accent text-sm font-medium">{{ privateKeyFileName }}</span>
+                <span class="text-gray-400 text-xs mt-1">Click to replace</span>
+              } @else {
+                <span class="text-gray-400 text-sm">Click to upload <span class="text-white">.pem</span> or <span class="text-white">.pub</span> file</span>
+              }
+              <input
+                type="file"
+                accept=".pem,.pub,.key,.txt"
+                class="hidden"
+                (change)="onPrivateFileSelected($event)"
+              />
+            </label>
+            @if (certForm.submitted && !subjectPrivateKeyBase64 && type=='ROOT') {
+              <p class="text-red-400 text-xs"><span>Private key file is required.</span></p>
+            }
+          </div>
+        }
 
         <!-- Submit -->
         <div class="pt-4">
           <button
             type="submit"
-            [disabled]="certForm.invalid || !publicKeyBase64 || isSubmitting"
+            [disabled]="certForm.invalid || !subjectPublicKeyBase64 || isSubmitting || (!subjectPrivateKeyBase64 && type=='ROOT')"
             class="w-full bg-app-accent text-black text-sm font-normal font-poppins py-3 rounded-lg hover:bg-app-accent-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             @if (isSubmitting) {

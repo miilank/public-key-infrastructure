@@ -18,7 +18,8 @@ export interface CertificateCreationDTO {
   validFrom: string;
   validTo: string;
   type: CertificateType;
-  publicKeyBase64: string;
+  subjectPrivateKeyBase64: string;
+  subjectPublicKeyBase64: string;
   issuerCertificateId: number | null;
   userId: number | null;
   organizationId: number | null;
@@ -29,7 +30,7 @@ export interface CertificateCreationDTO {
   imports: [CommonModule, FormsModule, HeaderComponent, RouterLink],
   templateUrl: './certificate-creation.html'
 })
-export class CertificateCreationComponent {
+export class AdminCertificateCreationComponent {
   commonName = '';
   organizationName = '';
   organizationUnit = '';
@@ -40,8 +41,10 @@ export class CertificateCreationComponent {
   validFrom = '';
   validTo = '';
   type: CertificateType = 'END_ENTITY';
-  publicKeyBase64 = '';
+  subjectPublicKeyBase64 = '';
+  subjectPrivateKeyBase64 = '';
   publicKeyFileName = '';
+  privateKeyFileName = '';
   issuerCertificateId: number | null = null;
   userId: number | null = null;
   organizationId: number | null = null;
@@ -57,7 +60,7 @@ export class CertificateCreationComponent {
 
   constructor(private certificateService: CertificateService) {}
 
-  onFileSelected(event: Event) {
+  onPublicFileSelected(event: Event) {
     const input = event.target as HTMLInputElement;
     if (!input.files?.length) return;
 
@@ -67,8 +70,27 @@ export class CertificateCreationComponent {
     const reader = new FileReader();
     reader.onload = () => {
       const result = reader.result as string;
-      // Strip PEM headers/footers and whitespace if present, keep only Base64 content
-      this.publicKeyBase64 = result
+      // Strip PEM headers/footers and whitespace
+      this.subjectPublicKeyBase64 = result
+        .replace(/-----BEGIN [^-]+-----|-----END [^-]+-----/g, '')
+        .replace(/\s+/g, '');
+      this.cdr.detectChanges();
+    };
+    reader.readAsText(file);
+  }
+
+  onPrivateFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (!input.files?.length) return;
+
+    const file = input.files[0];
+    this.privateKeyFileName = file.name;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      // Strip PEM headers/footers and whitespace
+      this.subjectPrivateKeyBase64 = result
         .replace(/-----BEGIN [^-]+-----|-----END [^-]+-----/g, '')
         .replace(/\s+/g, '');
       this.cdr.detectChanges();
@@ -90,7 +112,8 @@ export class CertificateCreationComponent {
       validFrom: this.validFrom,
       validTo: this.validTo,
       type: this.type,
-      publicKeyBase64: this.publicKeyBase64,
+      subjectPrivateKeyBase64: this.subjectPrivateKeyBase64,
+      subjectPublicKeyBase64: this.subjectPublicKeyBase64,
       issuerCertificateId: this.issuerCertificateId,
       userId: this.userId,
       organizationId: this.organizationId,

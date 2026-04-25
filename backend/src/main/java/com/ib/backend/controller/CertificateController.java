@@ -35,7 +35,10 @@ public class CertificateController {
     public ResponseEntity<Void> createCertificate(@RequestBody CertificateCreationDTO request) {
         try {
             certificateService.createCertificate(request);
-        } catch (Exception e) {
+        } catch (ResponseStatusException e) {
+            throw e;
+        }
+        catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to create certificate", e);
         }
         return ResponseEntity.ok().build();

@@ -30,6 +30,6 @@ export class CertificateService {
   }
 
   createCertificate(req: CertificateCreationDTO) : Observable<Object> {
-    return this.http.post(`${this.config.baseUrl}/certificates/`, req);
+    return this.http.post(`${this.config.baseUrl}/certificates`, req);
   }
 }

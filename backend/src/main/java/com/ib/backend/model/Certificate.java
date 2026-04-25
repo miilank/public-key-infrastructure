@@ -10,11 +10,18 @@ import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.openssl.PEMParser;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
 import java.security.PublicKey;
+import java.security.SignatureException;
 import java.security.cert.CertificateException;
+import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -83,6 +90,25 @@ public class Certificate {
                     .getPublicKey();
         } catch (CertificateException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    public boolean verifySignature() {
+        try {
+            CertificateFactory cf = CertificateFactory.getInstance("X.509");
+            byte[] pemBytes = issuer.getCertificateData().getBytes(StandardCharsets.UTF_8);
+            X509Certificate x509 = (X509Certificate) cf.generateCertificate(new ByteArrayInputStream(pemBytes));
+
+            PublicKey issuerPublicKey = issuer.getIssuer() != null
+                    ? issuer.getIssuer().getPublicKey() // CA
+                    : x509.getPublicKey(); // Self-signed
+
+            x509.verify(issuerPublicKey);
+            return true;
+        } catch (SignatureException e) {
+            return false;
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not verify issuer certificate signature", e);
         }
     }
 }
