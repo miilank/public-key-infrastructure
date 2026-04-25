@@ -7,32 +7,39 @@ import com.ib.backend.model.Organization;
 import com.ib.backend.model.User;
 import com.ib.backend.model.enums.CertificateStatus;
 import com.ib.backend.model.enums.CertificateType;
+import com.ib.backend.model.enums.UserRole;
 import com.ib.backend.repository.CertificateRepository;
 import com.ib.backend.repository.OrganizationRepository;
 import com.ib.backend.repository.UserRepository;
 import com.ib.backend.service.CertificateService;
 import com.ib.backend.service.KeyManagementService;
 import lombok.AllArgsConstructor;
+import org.apache.tomcat.util.http.parser.Authorization;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x500.X500NameBuilder;
 import org.bouncycastle.asn1.x500.style.BCStyle;
 import org.bouncycastle.asn1.x509.BasicConstraints;
 import org.bouncycastle.asn1.x509.Extension;
 import org.bouncycastle.asn1.x509.KeyUsage;
+import org.bouncycastle.cert.CertIOException;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.X509v3CertificateBuilder;
 import org.bouncycastle.cert.jcajce.JcaX509ExtensionUtils;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.openssl.jcajce.JcaPEMWriter;
 import org.bouncycastle.operator.ContentSigner;
+import org.bouncycastle.operator.OperatorCreationException;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.IOException;
 import java.io.StringWriter;
 import java.math.BigInteger;
 import java.security.*;
+import java.security.spec.InvalidKeySpecException;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.time.LocalDateTime;
@@ -61,92 +68,111 @@ public class CertificateServiceImpl implements CertificateService {
                 .map(this::toDTO)
                 .toList();
     }
+    @Override
+    public Certificate createCertificate(CertificateCreationDTO request, Authentication auth) {
+        User user = userRepository.findByEmail(auth.getName()).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error fetching user.")
+        );
 
-    public Certificate createCertificate(CertificateCreationDTO request) throws Exception, ResponseStatusException {
-        //TODO: auth checking
+        Organization certOrg = (request.getOrganizationName() != null && !request.getOrganizationName().isEmpty())
+            ? organizationRepository.findByName(request.getOrganizationName()).orElseThrow(() ->
+                    new ResponseStatusException(HttpStatus.NOT_FOUND, "Organization not found."))
+            : null;
+
+        Certificate issuer = request.getIssuerCertificateId() != null
+            ? getAndValidateIssuer(request.getIssuerCertificateId()) // Remember to get the x500 name
+            : null;
+
+        validateCertCreation(request, user, certOrg);
         PrivateKey signingKey;
-        PrivateKey privateKey = null;
-        KeyFactory keyFactory = KeyFactory.getInstance("RSA");
+        try {
+            signingKey = resolveSigningKey(request, certOrg);
+        } catch (NoSuchAlgorithmException | InvalidKeySpecException e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Server failed resolving signing key.", e);
+        }
 
+        BigInteger serialNumber = new BigInteger(128, new SecureRandom());
+        String pem;
+        try {
+            pem = buildCertPem(request, issuer, signingKey, serialNumber);
+        } catch (NoSuchAlgorithmException | IOException | OperatorCreationException e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Server failed to build the certificate.", e);
+        }
+        String encryptedKey = null;
+        if (request.getType() == CertificateType.INTERMEDIATE || request.getType() == CertificateType.ROOT) {
+            if (certOrg == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Certificate requires organization for encryption");
+            }
+
+            encryptedKey = keyManagementService.encryptPrivateKey(request.getSubjectPrivateKeyBase64(), certOrg);
+        }
+
+        Certificate cert = buildCertificateEntity(request, pem, serialNumber, issuer, user, certOrg, encryptedKey);
+
+        return certificateRepository.save(cert);
+    }
+
+    Certificate getAndValidateIssuer(Long id) {
+        Certificate issuer = certificateRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Issuer certificate not found"));
+
+        if (issuer.getStatus() == CertificateStatus.REVOKED) {
+            throw new ResponseStatusException(HttpStatus.GONE, "Issuer certificate has been revoked");
+        }
+        if (issuer.getValidTo().isBefore(LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.GONE, "Issuer certificate has expired");
+        }
+        if (issuer.getValidFrom().isAfter(LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Issuer certificate is not yet valid");
+        }
+        if (issuer.getType() == CertificateType.END_ENTITY) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "End-entity certificates cannot issue other certificates");
+        }
+        if (!issuer.verifySignature()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid issuer signature");
+        }
+
+        return issuer;
+    }
+
+    void validateCertCreation(CertificateCreationDTO request, User user, Organization certOrg) {
+        if(user.getRole() == UserRole.CA) {
+            if(request.getType() == CertificateType.ROOT) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+            if(!certOrg.getMembers().contains(user)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        else if(user.getRole() == UserRole.USER) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         if (request.getType() == CertificateType.ROOT && request.getIssuerCertificateId() != null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Root certificates cannot have an issuer.");
         }
         if (request.getType() != CertificateType.ROOT && request.getIssuerCertificateId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Non-root certificates need an issuer.");
         }
+    }
 
-        if (request.getType() == CertificateType.INTERMEDIATE || request.getType() == CertificateType.ROOT) {
-            byte[] keyBytes = Base64.getDecoder().decode(request.getSubjectPrivateKeyBase64());
-            PKCS8EncodedKeySpec spec = new PKCS8EncodedKeySpec(keyBytes);
-            privateKey = keyFactory.generatePrivate(spec);
-        }
+    private PrivateKey resolveSigningKey(CertificateCreationDTO request, Organization org) throws NoSuchAlgorithmException, InvalidKeySpecException {
+        KeyFactory keyFactory = KeyFactory.getInstance("RSA");
 
-        // Figure out signing key
         if (request.getType() == CertificateType.END_ENTITY || request.getType() == CertificateType.INTERMEDIATE) {
-            Organization org = organizationRepository.findById(request.getOrganizationId()).orElseThrow(() ->
-                    new ResponseStatusException(HttpStatus.NOT_FOUND, "Organization not found."));
-
             Certificate cert = certificateRepository.findById(request.getIssuerCertificateId()).orElseThrow(() ->
                     new ResponseStatusException(HttpStatus.NOT_FOUND, "Issuing certificate not found."));
 
             String decryptedKey = keyManagementService.decryptPrivateKey(cert.getEncryptedPrivateKey(), org);
             byte[] issuerKeyBytes = Base64.getDecoder().decode(decryptedKey);
             PKCS8EncodedKeySpec issuerSpec = new PKCS8EncodedKeySpec(issuerKeyBytes);
-            signingKey = keyFactory.generatePrivate(issuerSpec);
+            return keyFactory.generatePrivate(issuerSpec);
         } else if (request.getType() == CertificateType.ROOT) {
-            signingKey = privateKey;
+            byte[] keyBytes = Base64.getDecoder().decode(request.getSubjectPrivateKeyBase64());
+            PKCS8EncodedKeySpec spec = new PKCS8EncodedKeySpec(keyBytes);
+            return keyFactory.generatePrivate(spec);
         } else {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Certificate type null or unrecognized.");
         }
-
-        Certificate cert = createCertificate(request, signingKey);
-
-        if (request.getType() == CertificateType.INTERMEDIATE || request.getType() == CertificateType.ROOT) {
-            Organization organization = cert.getOrganization();
-            if (organization == null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Certificate requires organization for encryption");
-            }
-
-            String encryptedKey = keyManagementService.encryptPrivateKey(request.getSubjectPrivateKeyBase64(), organization);
-            cert.setEncryptedPrivateKey(encryptedKey);
-        }
-
-        return certificateRepository.save(cert);
     }
 
-
-    private Certificate createCertificate(CertificateCreationDTO request, PrivateKey signingKey) throws Exception {
-        Long issuerId = request.getIssuerCertificateId();
-
-        X500Name issuerName = null;
-        Certificate issuer = null;
-
-        if(issuerId != null) {
-            issuer = certificateRepository.findById(issuerId)
-                    .orElseThrow(() -> new IllegalArgumentException("Issuer certificate not found"));
-
-            if (issuer.getStatus() == CertificateStatus.REVOKED) {
-                throw new ResponseStatusException(HttpStatus.GONE, "Issuer certificate has been revoked");
-            }
-            if (issuer.getValidTo().isBefore(LocalDateTime.now())) {
-                throw new ResponseStatusException(HttpStatus.GONE, "Issuer certificate has expired");
-            }
-            if (issuer.getValidFrom().isAfter(LocalDateTime.now())) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Issuer certificate is not yet valid");
-            }
-            if (issuer.getType() == CertificateType.END_ENTITY) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "End-entity certificates cannot issue other certificates");
-            }
-            try {
-                issuerName = issuer.getX500Name();
-            } catch (Exception e) {
-                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Issuer certificate found, but could not be read", e);
-            }
-            if (!issuer.verifySignature()) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid issuer signature");
-            }
-        }
+    private String buildCertPem(CertificateCreationDTO request, Certificate issuer, PrivateKey signingKey, BigInteger serialNumber)
+            throws NoSuchAlgorithmException, IOException, OperatorCreationException {
+        X500Name issuerX500Name = issuer != null ? issuer.getX500Name() : null;
 
         X500NameBuilder builder = new X500NameBuilder(BCStyle.INSTANCE);
         if (request.getCommonName() != null) builder.addRDN(BCStyle.CN, request.getCommonName());
@@ -155,7 +181,6 @@ public class CertificateServiceImpl implements CertificateService {
         if (request.getLocality() != null) builder.addRDN(BCStyle.L,  request.getLocality());
         if (request.getState() != null) builder.addRDN(BCStyle.ST, request.getState());
         if (request.getCountry() != null) builder.addRDN(BCStyle.C,  request.getCountry());
-        if (request.getEmail() != null) builder.addRDN(BCStyle.E,  request.getEmail());
         X500Name name = builder.build();
 
         PublicKey publicKey;
@@ -167,11 +192,10 @@ public class CertificateServiceImpl implements CertificateService {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, "Failed to parse public key", e);
         }
 
-        BigInteger serialNumber = new BigInteger(128, new SecureRandom());
         X509v3CertificateBuilder certBuilder;
-        if(issuerName != null) {
+        if(issuerX500Name != null) {
             certBuilder = new JcaX509v3CertificateBuilder(
-                    issuerName,
+                    issuerX500Name,
                     serialNumber,
                     Date.from(request.getValidFrom().toInstant(ZoneOffset.UTC)),
                     Date.from(request.getValidTo().toInstant(ZoneOffset.UTC)),
@@ -242,8 +266,16 @@ public class CertificateServiceImpl implements CertificateService {
         try (JcaPEMWriter writer = new JcaPEMWriter(sw)) {
             writer.writeObject(certHolder);
         }
-        String pemCert = sw.toString();
+        return sw.toString();
+    }
 
+    private Certificate buildCertificateEntity(CertificateCreationDTO request,
+                                               String pemCert,
+                                               BigInteger serialNumber,
+                                               Certificate issuer,
+                                               User user,
+                                               Organization org,
+                                               String encryptedPrivateKey) {
         Certificate entity = new Certificate();
         entity.setCommonName(request.getCommonName());
         entity.setOrganizationName(request.getOrganizationName());
@@ -251,7 +283,6 @@ public class CertificateServiceImpl implements CertificateService {
         entity.setLocality(request.getLocality());
         entity.setState(request.getState());
         entity.setCountry(request.getCountry());
-        entity.setEmail(request.getEmail());
         entity.setValidFrom(request.getValidFrom());
         entity.setValidTo(request.getValidTo());
         entity.setType(request.getType());
@@ -259,21 +290,10 @@ public class CertificateServiceImpl implements CertificateService {
         entity.setSerialNumber(serialNumber.toString(16).toUpperCase());
         entity.setIssuer(issuer);
         entity.setCertificateData(pemCert);
+        entity.setEncryptedPrivateKey(encryptedPrivateKey);
 
-        // encryptedPrivateKey should be set afterwards if autogenerating
-        entity.setEncryptedPrivateKey(null);
-
-        if (request.getUserId() != null) { // TODO: Replace with jwt
-            entity.setUser(userRepository.getReferenceById(request.getUserId()));
-        }
-
-        if (request.getOrganizationId() != null) {
-            Organization org = organizationRepository.findById(request.getOrganizationId()).orElseThrow( () ->
-                    new ResponseStatusException(HttpStatus.NOT_FOUND, "Organization not found."));
-
-            entity.setOrganization(org);
-        }
-
+        entity.setUser(user);
+        entity.setOrganization(org);
         return entity;
     }
 

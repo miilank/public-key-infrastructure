@@ -68,9 +68,12 @@ public class Certificate {
     private Organization organization;
 
     // Private key encrypted with organization key
+    @Lob
+    @Column(columnDefinition = "TEXT")
     private String encryptedPrivateKey;
 
     // Full certificate in PEM format (contains public key and signature)
+    @Lob
     @Column(columnDefinition = "TEXT")
     private String certificateData;
 
@@ -96,19 +99,31 @@ public class Certificate {
     public boolean verifySignature() {
         try {
             CertificateFactory cf = CertificateFactory.getInstance("X.509");
-            byte[] pemBytes = issuer.getCertificateData().getBytes(StandardCharsets.UTF_8);
-            X509Certificate x509 = (X509Certificate) cf.generateCertificate(new ByteArrayInputStream(pemBytes));
 
-            PublicKey issuerPublicKey = issuer.getIssuer() != null
-                    ? issuer.getIssuer().getPublicKey() // CA
-                    : x509.getPublicKey(); // Self-signed
+            X509Certificate cert = (X509Certificate) cf.generateCertificate(
+                    new ByteArrayInputStream(certificateData.getBytes(StandardCharsets.UTF_8))
+            );
 
-            x509.verify(issuerPublicKey);
+            if (type == CertificateType.ROOT) {
+                cert.verify(cert.getPublicKey());
+            } else {
+                if (issuer == null) {
+                    throw new IllegalStateException("Non-root certificate missing issuer");
+                }
+
+                X509Certificate issuerCert = (X509Certificate) cf.generateCertificate(
+                        new ByteArrayInputStream(issuer.getCertificateData().getBytes(StandardCharsets.UTF_8))
+                );
+
+                cert.verify(issuerCert.getPublicKey());
+            }
+
             return true;
+
         } catch (SignatureException e) {
             return false;
         } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not verify issuer certificate signature", e);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not verify certificate signature", e);
         }
     }
 }

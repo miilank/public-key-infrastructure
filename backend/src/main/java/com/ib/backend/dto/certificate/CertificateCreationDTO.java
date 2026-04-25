@@ -16,7 +16,6 @@ public class CertificateCreationDTO {
     private String locality;
     private String state;
     private String country;
-    private String email;
 
     private LocalDateTime validFrom;
     private LocalDateTime validTo;

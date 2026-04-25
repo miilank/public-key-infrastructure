@@ -14,7 +14,6 @@ export interface CertificateCreationDTO {
   locality: string;
   state: string;
   country: string;
-  email: string;
   validFrom: string;
   validTo: string;
   type: CertificateType;
@@ -37,7 +36,6 @@ export class AdminCertificateCreationComponent {
   locality = '';
   state = '';
   country = '';
-  email = '';
   validFrom = '';
   validTo = '';
   type: CertificateType = 'END_ENTITY';
@@ -108,7 +106,6 @@ export class AdminCertificateCreationComponent {
       locality: this.locality,
       state: this.state,
       country: this.country,
-      email: this.email,
       validFrom: this.validFrom,
       validTo: this.validTo,
       type: this.type,

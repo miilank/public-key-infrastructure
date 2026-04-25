@@ -3,6 +3,7 @@ package com.ib.backend.service;
 import com.ib.backend.dto.certificate.CertificateCreationDTO;
 import com.ib.backend.dto.certificate.CertificateDTO;
 import com.ib.backend.model.Certificate;
+import org.springframework.security.core.Authentication;
 
 import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
@@ -12,5 +13,5 @@ public interface CertificateService {
 
     List<CertificateDTO> getMyCertificates(String email);
 
-    Certificate createCertificate(CertificateCreationDTO request) throws Exception;
+    Certificate createCertificate(CertificateCreationDTO request, Authentication auth) throws Exception;
 }
