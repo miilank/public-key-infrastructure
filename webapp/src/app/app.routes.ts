@@ -7,6 +7,7 @@ import { CAActivationComponent } from './features/unregistered/ca-activation/ca-
 import {LoginComponent} from './features/unregistered/login/login';
 import {CertificateListComponent} from './features/registered/certificates/certificate-list/certificate-list.component';
 import { AdminCertificateCreationComponent } from './features/admin/certificate-creation/certificate-creation';
+import { AllCertificatesComponent } from './features/admin/all-certificates/all-certificates.component';
 
 
 export const routes: Routes = [
@@ -18,7 +19,8 @@ export const routes: Routes = [
     { path: 'admin', children: [
       { path: 'register-ca', component: CaRegistrationComponent },
       { path: 'create-organization', component: CreateOrganizationComponent},
-      { path: 'create-certificate', component: AdminCertificateCreationComponent}
+      { path: 'create-certificate', component: AdminCertificateCreationComponent},
+      { path: 'all-certificates', component: AllCertificatesComponent}
       ]
   }
 ];

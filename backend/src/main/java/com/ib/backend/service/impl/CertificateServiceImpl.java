@@ -68,6 +68,16 @@ public class CertificateServiceImpl implements CertificateService {
                 .map(this::toDTO)
                 .toList();
     }
+
+    @Override
+    public List<CertificateDTO> getAllCertificates() {
+        return certificateRepository
+                .findAll()
+                .stream()
+                .map(this::toDTO)
+                .toList();
+    }
+
     @Override
     public Certificate createCertificate(CertificateCreationDTO request, Authentication auth) {
         User user = userRepository.findByEmail(auth.getName()).orElseThrow(() ->

@@ -36,6 +36,13 @@ public class CertificateController {
         );
     }
 
+    @GetMapping("/all")
+    public ResponseEntity<List<CertificateDTO>> getAllCertificates() {
+        return ResponseEntity.ok(
+                certificateService.getAllCertificates()
+        );
+    }
+
     @PostMapping
     public ResponseEntity<Void> createCertificate(@RequestBody CertificateCreationDTO request, Authentication auth) {
         try {

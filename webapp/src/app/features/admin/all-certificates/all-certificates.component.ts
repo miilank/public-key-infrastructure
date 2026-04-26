@@ -1,0 +1,33 @@
+import {ChangeDetectorRef, Component, OnInit} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { CertificateService, CertificateDTO} from '../../../core/services/certificate.service';
+import { HeaderComponent} from '../../shared/header.component';
+
+@Component({
+  selector: 'app-certificate-list',
+  standalone: true,
+  imports: [CommonModule, HeaderComponent],
+  templateUrl: './all-certificates.component.html'
+})
+export class AllCertificatesComponent implements OnInit {
+  certificates: CertificateDTO[] = [];
+  isLoading = true;
+  error: string | null = null;
+
+  constructor(private certificateService: CertificateService, private cdr: ChangeDetectorRef) {}
+
+  ngOnInit(): void {
+    this.certificateService.getAllCertificates().subscribe({
+      next: (data) => {
+        this.certificates = data;
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.error = 'Failed to load certificates.';
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+}
