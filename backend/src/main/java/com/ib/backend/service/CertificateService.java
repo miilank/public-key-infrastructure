@@ -16,4 +16,6 @@ public interface CertificateService {
     Certificate createCertificate(CertificateCreationDTO request, Authentication auth) throws Exception;
 
     List<CertificateDTO> getAllCertificates();
+
+    List<CertificateDTO> getOrganizationCertificates(String email);
 }

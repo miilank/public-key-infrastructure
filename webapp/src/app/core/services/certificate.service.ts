@@ -24,16 +24,20 @@ export interface CertificateDTO {
 @Injectable({ providedIn: 'root' })
 export class CertificateService {
   constructor(private http: HttpClient, private config: ConfigService) {}
-  
+
   getMyCertificates(): Observable<CertificateDTO[]> {
     return this.http.get<CertificateDTO[]>(`${this.config.baseUrl}/certificates/my`);
   }
-  
+
   createCertificate(req: CertificateCreationDTO) : Observable<Object> {
     return this.http.post(`${this.config.baseUrl}/certificates`, req);
   }
 
   getAllCertificates() {
     return this.http.get<CertificateDTO[]>(`${this.config.baseUrl}/certificates/all`);
+  }
+
+  getOrganizationCertificates(){
+    return this.http.get<CertificateDTO[]>(`${this.config.baseUrl}/certificates/organization`);
   }
 }

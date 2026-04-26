@@ -7,6 +7,7 @@ import com.sendgrid.Response;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -40,6 +41,14 @@ public class CertificateController {
     public ResponseEntity<List<CertificateDTO>> getAllCertificates() {
         return ResponseEntity.ok(
                 certificateService.getAllCertificates()
+        );
+    }
+
+    @GetMapping("/organization")
+    @PreAuthorize("hasRole('CA')")
+    public ResponseEntity<List<CertificateDTO>> getOrganizationCertificates(Authentication auth) {
+        return ResponseEntity.ok(
+                certificateService.getOrganizationCertificates(auth.getName())
         );
     }
 

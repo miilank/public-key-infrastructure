@@ -79,6 +79,20 @@ public class CertificateServiceImpl implements CertificateService {
     }
 
     @Override
+    public List<CertificateDTO> getOrganizationCertificates(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        Organization org = organizationRepository.findByName(user.getOrganization())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Organization not found"));
+
+        return certificateRepository.findByOrganization(org)
+                .stream()
+                .map(this::toDTO)
+                .toList();
+    }
+
+    @Override
     public Certificate createCertificate(CertificateCreationDTO request, Authentication auth) {
         User user = userRepository.findByEmail(auth.getName()).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error fetching user.")
