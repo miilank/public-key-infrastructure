@@ -92,7 +92,7 @@ public class CertificateServiceImpl implements CertificateService {
             : null;
 
         Certificate issuer = request.getIssuerCertificateId() != null
-            ? getAndValidateIssuer(request.getIssuerCertificateId())
+            ? getAndValidateIssuer(request.getIssuerCertificateId(), request)
             : null;
 
         validateCertCreation(request, user, certOrg);
@@ -125,7 +125,7 @@ public class CertificateServiceImpl implements CertificateService {
         return certificateRepository.save(cert);
     }
 
-    Certificate getAndValidateIssuer(Long id) {
+    Certificate getAndValidateIssuer(Long id, CertificateCreationDTO request) {
         Certificate issuer = certificateRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Issuer certificate not found"));
 
@@ -135,6 +135,11 @@ public class CertificateServiceImpl implements CertificateService {
         if (issuer.getValidTo().isBefore(LocalDateTime.now())) {
             throw new ResponseStatusException(HttpStatus.GONE, "Issuer certificate has expired");
         }
+
+        if (issuer.getValidFrom().isAfter(request.getValidFrom()) || issuer.getValidTo().isBefore(request.getValidTo())) {
+            throw new ResponseStatusException(HttpStatus.GONE, "Issuer certificate cannot certify chosen dates.");
+        }
+
         if (issuer.getValidFrom().isAfter(LocalDateTime.now())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Issuer certificate is not yet valid");
         }
