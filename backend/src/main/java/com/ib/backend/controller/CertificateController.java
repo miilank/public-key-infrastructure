@@ -38,42 +38,6 @@ public class CertificateController {
 
     @PostMapping
     public ResponseEntity<Void> createCertificate(@RequestBody CertificateCreationDTO request, Authentication auth) {
-        auth = new Authentication() {
-            @Override
-            public Collection<? extends GrantedAuthority> getAuthorities() {
-                return List.of(new SimpleGrantedAuthority("ROLE_ADMIN"), new SimpleGrantedAuthority("ROLE_CA"));
-            }
-
-            @Override
-            public @Nullable Object getCredentials() {
-                return null;
-            }
-
-            @Override
-            public @Nullable Object getDetails() {
-                return null;
-            }
-
-            @Override
-            public @Nullable Object getPrincipal() {
-                return null;
-            }
-
-            @Override
-            public boolean isAuthenticated() {
-                return true;
-            }
-
-            @Override
-            public void setAuthenticated(boolean isAuthenticated) throws IllegalArgumentException {
-
-            }
-
-            @Override
-            public String getName() {
-                return "admin@mail.com";
-            }
-        };
         try {
             certificateService.createCertificate(request, auth);
         } catch (ResponseStatusException e) {
