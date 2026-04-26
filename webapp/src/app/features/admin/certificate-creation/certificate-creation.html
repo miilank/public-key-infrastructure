@@ -9,46 +9,24 @@
       <form #certForm="ngForm" (ngSubmit)="certForm.valid && subjectPublicKeyBase64 && onSubmit()" class="space-y-6">
 
         <!-- Row 1: Common Name + Email -->
-        <div class="grid grid-cols-2 gap-4">
-          <div class="flex flex-col gap-2">
-            <label class="text-white font-normal font-poppins">Common Name</label>
-            <input
-              type="text"
-              name="commonName"
-              [(ngModel)]="commonName"
-              #commonNameCtrl="ngModel"
-              required
-              minlength="2"
-              class="input-base w-full"
-              placeholder="Common Name"
-            />
-            @if (commonNameCtrl.invalid && (commonNameCtrl.dirty || commonNameCtrl.touched)) {
-              <p class="text-red-400 text-xs">
-                @if (commonNameCtrl.errors?.['required']) { <span>Common name is required.</span> }
-                @if (commonNameCtrl.errors?.['minlength']) { <span>Must be at least 2 characters.</span> }
-              </p>
-            }
-          </div>
-
-          <!-- <div class="flex flex-col gap-2">
-            <label class="text-white font-normal font-poppins">Email</label>
-            <input
-              type="email"
-              name="email"
-              [(ngModel)]="email"
-              #emailCtrl="ngModel"
-              required
-              email
-              class="input-base w-full"
-              placeholder="Email"
-            />
-            @if (emailCtrl.invalid && (emailCtrl.dirty || emailCtrl.touched)) {
-              <p class="text-red-400 text-xs">
-                @if (emailCtrl.errors?.['required']) { <span>Email is required.</span> }
-                @if (emailCtrl.errors?.['email']) { <span>Please enter a valid email address.</span> }
-              </p>
-            }
-          </div> -->
+        <div class="flex flex-col gap-2">
+          <label class="text-white font-normal font-poppins">Common Name</label>
+          <input
+            type="text"
+            name="commonName"
+            [(ngModel)]="commonName"
+            #commonNameCtrl="ngModel"
+            required
+            minlength="2"
+            class="input-base w-full"
+            placeholder="Common Name"
+          />
+          @if (commonNameCtrl.invalid && (commonNameCtrl.dirty || commonNameCtrl.touched)) {
+            <p class="text-red-400 text-xs">
+              @if (commonNameCtrl.errors?.['required']) { <span>Common name is required.</span> }
+              @if (commonNameCtrl.errors?.['minlength']) { <span>Must be at least 2 characters.</span> }
+            </p>
+          }
         </div>
 
         <!-- Row 2: Organization + Organization Unit -->
@@ -213,7 +191,7 @@
         </div>
 
         <!-- Private Key File Upload -->
-        @if (type=='ROOT') {
+        @if (type!='END_ENTITY') {
           <div class="flex flex-col gap-2">
             <label class="text-white font-normal font-poppins">Private Key File</label>
             <label
@@ -246,7 +224,7 @@
         <div class="pt-4">
           <button
             type="submit"
-            [disabled]="certForm.invalid || !subjectPublicKeyBase64 || isSubmitting || (!subjectPrivateKeyBase64 && type=='ROOT')"
+            [disabled]="certForm.invalid || !subjectPublicKeyBase64 || isSubmitting || (!subjectPrivateKeyBase64 && type!='END_ENTITY')"
             class="w-full bg-app-accent text-black text-sm font-normal font-poppins py-3 rounded-lg hover:bg-app-accent-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             @if (isSubmitting) {

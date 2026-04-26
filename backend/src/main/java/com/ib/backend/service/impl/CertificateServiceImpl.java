@@ -80,13 +80,13 @@ public class CertificateServiceImpl implements CertificateService {
             : null;
 
         Certificate issuer = request.getIssuerCertificateId() != null
-            ? getAndValidateIssuer(request.getIssuerCertificateId()) // Remember to get the x500 name
+            ? getAndValidateIssuer(request.getIssuerCertificateId())
             : null;
 
         validateCertCreation(request, user, certOrg);
         PrivateKey signingKey;
         try {
-            signingKey = resolveSigningKey(request, certOrg);
+            signingKey = resolveSigningKey(request);
         } catch (NoSuchAlgorithmException | InvalidKeySpecException e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Server failed resolving signing key.", e);
         }
@@ -148,16 +148,23 @@ public class CertificateServiceImpl implements CertificateService {
         if (request.getType() != CertificateType.ROOT && request.getIssuerCertificateId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Non-root certificates need an issuer.");
         }
+        if ((request.getType() == CertificateType.ROOT || request.getType() == CertificateType.INTERMEDIATE)
+                && certOrg == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Root and intermediate certificates require an organization for key encryption.");
+        }
     }
 
-    private PrivateKey resolveSigningKey(CertificateCreationDTO request, Organization org) throws NoSuchAlgorithmException, InvalidKeySpecException {
+    private PrivateKey resolveSigningKey(CertificateCreationDTO request) throws NoSuchAlgorithmException, InvalidKeySpecException {
         KeyFactory keyFactory = KeyFactory.getInstance("RSA");
 
         if (request.getType() == CertificateType.END_ENTITY || request.getType() == CertificateType.INTERMEDIATE) {
             Certificate cert = certificateRepository.findById(request.getIssuerCertificateId()).orElseThrow(() ->
                     new ResponseStatusException(HttpStatus.NOT_FOUND, "Issuing certificate not found."));
 
-            String decryptedKey = keyManagementService.decryptPrivateKey(cert.getEncryptedPrivateKey(), org);
+            Organization issuingOrg = cert.getOrganization();
+
+            String decryptedKey = keyManagementService.decryptPrivateKey(cert.getEncryptedPrivateKey(), issuingOrg);
             byte[] issuerKeyBytes = Base64.getDecoder().decode(decryptedKey);
             PKCS8EncodedKeySpec issuerSpec = new PKCS8EncodedKeySpec(issuerKeyBytes);
             return keyFactory.generatePrivate(issuerSpec);
