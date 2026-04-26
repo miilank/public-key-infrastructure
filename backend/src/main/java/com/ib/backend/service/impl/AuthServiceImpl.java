@@ -56,7 +56,7 @@ public class AuthServiceImpl implements AuthService {
         user.setFirstName(request.getFirstName());
         user.setLastName(request.getLastName());
         user.setOrganization(request.getOrganization());
-        user.setRole(UserRole.USER); // TODO: CA kad bude
+        user.setRole(UserRole.USER);
         user.setActivated(false);
 
         // verification token
@@ -129,7 +129,7 @@ public class AuthServiceImpl implements AuthService {
         user.setFirstName(request.getFirstName());
         user.setLastName(request.getLastName());
         user.setOrganization(request.getOrganization());
-        user.setRole(UserRole.USER); // TODO: CA kad bude
+        user.setRole(UserRole.CA);
         user.setActivated(false);
 
         // verification token

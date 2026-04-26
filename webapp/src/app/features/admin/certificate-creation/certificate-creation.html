@@ -1,0 +1,458 @@
+<div class="min-h-screen flex flex-col bg-linear-to-b from-app-accent to-[#f7f7f7] font-poppins">
+  <app-header [showAuthButtons]="true"></app-header>
+
+  <main class="flex-1 flex items-center justify-center px-4 py-8">
+    <div class="w-full max-w-4xl bg-[#181818] rounded-md px-8 py-10 md:px-16 md:py-12 shadow-xl">
+
+      <h1 class="text-white text-xl font-semibold font-poppins mb-8">Create Certificate</h1>
+
+      <form #certForm="ngForm" (ngSubmit)="certForm.valid && subjectPublicKeyBase64 && onSubmit()" class="space-y-6">
+
+        <!-- Common Name -->
+        <div class="flex flex-col gap-2">
+          <label class="text-white font-normal font-poppins">Common Name</label>
+          <input
+            type="text"
+            name="commonName"
+            [(ngModel)]="commonName"
+            #commonNameCtrl="ngModel"
+            required
+            minlength="2"
+            class="input-base w-full"
+            placeholder="Common Name"
+          />
+          @if (commonNameCtrl.invalid && (commonNameCtrl.dirty || commonNameCtrl.touched)) {
+            <p class="text-red-400 text-xs">
+              @if (commonNameCtrl.errors?.['required']) { <span>Common name is required.</span> }
+              @if (commonNameCtrl.errors?.['minlength']) { <span>Must be at least 2 characters.</span> }
+            </p>
+          }
+        </div>
+
+        <section class="space-y-6">
+          <!-- Organization + Organization Unit -->
+          <div class="grid grid-cols-2 gap-4">
+            <div class="flex flex-col gap-2">
+              <label class="text-white font-normal font-poppins">
+                Organization
+                <span class="text-gray-500 font-normal text-xs ml-1">(required for root and CA)</span>
+              </label>
+              <input
+                type="text"
+                name="organizationName"
+                [(ngModel)]="organizationName"
+                #orgCtrl="ngModel"
+                class="input-base w-full"
+                placeholder="Organization"
+              />
+            </div>
+ 
+            <div class="flex flex-col gap-2">
+              <label class="text-white font-normal font-poppins">
+                Organization Unit
+                  <span class="text-gray-500 font-normal text-xs ml-1">(optional)</span>
+              </label>
+              <input
+                type="text"
+                name="organizationUnit"
+                [(ngModel)]="organizationUnit"
+                class="input-base w-full"
+                placeholder="Department"
+              />
+            </div>
+          </div>
+ 
+          <!-- Given Name + Surname -->
+          <div class="grid grid-cols-2 gap-4">
+            <div class="flex flex-col gap-2">
+              <label class="text-white font-normal font-poppins">
+                Given Name
+                <span class="text-gray-500 font-normal text-xs ml-1">(optional)</span>
+              </label>
+              <input
+                type="text"
+                name="givenName"
+                [(ngModel)]="givenName"
+                class="input-base w-full"
+                placeholder="First name"
+              />
+            </div>
+ 
+            <div class="flex flex-col gap-2">
+              <label class="text-white font-normal font-poppins">
+                Surname
+                <span class="text-gray-500 font-normal text-xs ml-1">(optional)</span>
+              </label>
+              <input
+                type="text"
+                name="surname"
+                [(ngModel)]="surname"
+                class="input-base w-full"
+                placeholder="Last name"
+              />
+            </div>
+          </div>
+ 
+          <!-- Email -->
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">
+              Email Address
+              <span class="text-gray-500 font-normal text-xs ml-1">(optional)</span>
+            </label>
+            <input
+              type="email"
+              name="email"
+              [(ngModel)]="email"
+              #emailCtrl="ngModel"
+              email
+              class="input-base w-full"
+              placeholder="user@example.com"
+            />
+            @if (emailCtrl.invalid && (emailCtrl.dirty || emailCtrl.touched)) {
+              <p class="text-red-400 text-xs"><span>Enter a valid email address.</span></p>
+            }
+          </div>
+ 
+          <!-- Locality + State + Country -->
+          <div class="grid grid-cols-3 gap-4">
+            <div class="flex flex-col gap-2">
+              <label class="text-white font-normal font-poppins">
+                Locality
+                <span class="text-gray-500 font-normal text-xs ml-1">(optional)</span>
+              </label>
+              <input
+                type="text"
+                name="locality"
+                [(ngModel)]="locality"
+                class="input-base w-full"
+                placeholder="City"
+              />
+            </div>
+ 
+            <div class="flex flex-col gap-2">
+              <label class="text-white font-normal font-poppins">
+                State
+                <span class="text-gray-500 font-normal text-xs ml-1">(optional)</span>
+              </label>
+              <input
+                type="text"
+                name="state"
+                [(ngModel)]="state"
+                class="input-base w-full"
+                placeholder="State"
+              />
+            </div>
+ 
+            <div class="flex flex-col gap-2">
+              <label class="text-white font-normal font-poppins">
+                Country
+                <span class="text-gray-500 font-normal text-xs ml-1">(optional)</span>
+              </label>
+              <input
+                type="text"
+                name="country"
+                [(ngModel)]="country"
+                maxlength="2"
+                class="input-base w-full"
+                placeholder="CC"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- Certificate Type + Issuer ID -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Certificate Type</label>
+            <select
+              name="type"
+              [(ngModel)]="type"
+              #typeCtrl="ngModel"
+              required
+              class="input-base w-full"
+            >
+              @for (t of certificateTypes; track t) {
+                <option [value]="t">{{ t }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">
+              Issuer Certificate ID
+              <span class="text-gray-500 font-normal text-xs ml-1">(Leave empty for root)</span></label>
+            <input
+              type="number"
+              name="issuerCertificateId"
+              [(ngModel)]="issuerCertificateId"
+              class="input-base w-full"
+              placeholder="ID"
+            />
+          </div>
+        </div>
+
+        <!-- Valid From + Valid To -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Valid From</label>
+            <input
+              type="datetime-local"
+              name="validFrom"
+              [(ngModel)]="validFrom"
+              #validFromCtrl="ngModel"
+              required
+              class="input-base w-full"
+            />
+            @if (validFromCtrl.invalid && (validFromCtrl.dirty || validFromCtrl.touched)) {
+              <p class="text-red-400 text-xs"><span>Start date is required.</span></p>
+            }
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Valid To</label>
+            <input
+              type="datetime-local"
+              name="validTo"
+              [(ngModel)]="validTo"
+              #validToCtrl="ngModel"
+              required
+              class="input-base w-full"
+            />
+            @if (validToCtrl.invalid && (validToCtrl.dirty || validToCtrl.touched)) {
+              <p class="text-red-400 text-xs"><span>End date is required.</span></p>
+            }
+          </div>
+        </div>
+
+        <section class="space-y-6 border-b border-gray-700 pb-8">
+          <h2 class="text-gray-400 text-xs font-semibold uppercase tracking-widest border-b border-gray-700 pb-2">
+            Extensions
+          </h2>
+ 
+          <!-- Subject Alternative Names -->
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <label class="text-white font-normal font-poppins">
+                Subject Alternative Names
+              </label>
+              <button
+                type="button"
+                (click)="addSan()"
+                class="text-xs text-app-accent hover:text-app-accent-dark font-medium transition-colors flex items-center gap-1"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                Add SAN
+              </button>
+            </div>
+ 
+            <div class="flex flex-col gap-2">
+              @for (san of sans; track $index) {
+                <div class="flex gap-2 items-start">
+                  <select
+                    [name]="'sanType_' + $index"
+                    [(ngModel)]="san.type"
+                    class="input-base w-28 shrink-0"
+                  >
+                    @for (t of sanTypes; track t) {
+                      <option [value]="t">{{ t }}</option>
+                    }
+                  </select>
+ 
+                  <input
+                    type="text"
+                    [name]="'sanValue_' + $index"
+                    [(ngModel)]="san.value"
+                    #sanValueCtrl="ngModel"
+                    required
+                    class="input-base flex-1"
+                    [placeholder]="san.type === 'DNS' ? 'example.com'
+                                 : san.type === 'IP'  ? '1.1.1.1'
+                                 : san.type === 'EMAIL' ? 'user@example.com'
+                                 : 'https://example.com'"
+                  />
+ 
+                  <button
+                    type="button"
+                    (click)="removeSan($index)"
+                    class="text-gray-500 hover:text-red-400 transition-colors mt-2.5 shrink-0"
+                    aria-label="Remove SAN"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+
+
+          <div class="flex flex-col gap-3">
+            <label class="text-white font-normal font-poppins">
+              Extended Key Usage
+              <span class="text-gray-500 font-normal text-xs ml-1">(optional)</span>
+            </label>
+            <div class="grid grid-cols-2 gap-2">
+              @for (eku of availableEKUs; track eku.value) {
+                <label
+                  class="flex items-center gap-3 px-3 py-2.5 rounded-lg border cursor-pointer transition-colors"
+                  [class.border-app-accent]="isEkuSelected(eku.value)"
+                  [class.bg-app-accent]="isEkuSelected(eku.value)"
+                  [class.bg-opacity-10]="isEkuSelected(eku.value)"
+                  [class.border-gray-700]="!isEkuSelected(eku.value)"
+                  [class.hover:border-gray-500]="!isEkuSelected(eku.value)"
+                >
+                  <input
+                    type="checkbox"
+                    class="hidden"
+                    [checked]="isEkuSelected(eku.value)"
+                    (change)="toggleEku(eku.value)"
+                  />
+
+                  <div
+                    class="w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 transition-colors"
+                    [class.bg-app-accent]="isEkuSelected(eku.value)"
+                    [class.border-gray-500]="!isEkuSelected(eku.value)"
+                  >
+                    @if (isEkuSelected(eku.value)) {
+                      <svg class="w-2.5 h-2.5 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                      </svg>
+                    }
+                  </div>
+                  <span class="text-sm font-normal font-poppins"
+                    [class.text-gray-400]="!isEkuSelected(eku.value)"
+                  >{{ eku.label }}</span>
+                </label>
+              }
+            </div>
+          </div>
+        </section>
+
+
+        <!-- Public Key File Upload -->
+        <div class="flex flex-col gap-2">
+          <label class="text-white font-normal font-poppins">Public Key File</label>
+          <label
+            class="flex flex-col items-center justify-center w-full border-2 border-dashed border-gray-500 rounded-lg py-6 px-4 cursor-pointer hover:border-app-accent transition-colors"
+            [class.border-app-accent]="subjectPublicKeyBase64"
+          >
+            <svg class="w-8 h-8 mb-2" [class.text-app-accent]="subjectPublicKeyBase64" [class.text-gray-400]="!subjectPublicKeyBase64" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            @if (subjectPublicKeyBase64) {
+              <span class="text-app-accent text-sm font-medium">{{ publicKeyFileName }}</span>
+              <span class="text-gray-400 text-xs mt-1">Click to replace</span>
+            } @else {
+              <span class="text-gray-400 text-sm">Click to upload <span class="text-white">.pem</span> or <span class="text-white">.pub</span> file</span>
+            }
+            <input
+              type="file"
+              accept=".pem,.pub,.key,.txt"
+              class="hidden"
+              (change)="onPublicFileSelected($event)"
+            />
+          </label>
+          @if (certForm.submitted && !subjectPublicKeyBase64) {
+            <p class="text-red-400 text-xs"><span>Public key file is required.</span></p>
+          }
+        </div>
+
+        <!-- Private Key File Upload -->
+        @if (type!='END_ENTITY') {
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Private Key File</label>
+            <label
+              class="flex flex-col items-center justify-center w-full border-2 border-dashed border-gray-500 rounded-lg py-6 px-4 cursor-pointer hover:border-app-accent transition-colors"
+              [class.border-app-accent]="subjectPrivateKeyBase64"
+            >
+              <svg class="w-8 h-8 mb-2" [class.text-app-accent]="subjectPublicKeyBase64" [class.text-gray-400]="!subjectPublicKeyBase64" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+              @if (subjectPrivateKeyBase64) {
+                <span class="text-app-accent text-sm font-medium">{{ privateKeyFileName }}</span>
+                <span class="text-gray-400 text-xs mt-1">Click to replace</span>
+              } @else {
+                <span class="text-gray-400 text-sm">Click to upload <span class="text-white">.pem</span> or <span class="text-white">.pub</span> file</span>
+              }
+              <input
+                type="file"
+                accept=".pem,.pub,.key,.txt"
+                class="hidden"
+                (change)="onPrivateFileSelected($event)"
+              />
+            </label>
+            @if (certForm.submitted && !subjectPrivateKeyBase64 && type=='ROOT') {
+              <p class="text-red-400 text-xs"><span>Private key file is required.</span></p>
+            }
+          </div>
+        }
+
+        <!-- Submit -->
+        <div class="pt-4">
+          <button
+            type="submit"
+            [disabled]="certForm.invalid || !formCanSubmit"
+            class="w-full bg-app-accent text-black text-sm font-normal font-poppins py-3 rounded-lg hover:bg-app-accent-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            @if (isSubmitting) {
+              <span>Creating...</span>
+            } @else {
+              <span>Create Certificate</span>
+            }
+          </button>
+        </div>
+
+        <p class="text-center text-sm text-gray-400 font-poppins">
+          <a routerLink="/certificates" class="text-app-accent hover:text-app-accent-dark transition-colors">Back to Certificates</a>
+        </p>
+
+      </form>
+    </div>
+
+    <!-- Success Modal -->
+    @if (creationSuccess) {
+      <div class="fixed inset-0 z-50 flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/50"></div>
+        <div class="relative z-10 w-full max-w-sm bg-white rounded-2xl shadow-xl p-6">
+          <div class="text-center space-y-4">
+            <div class="flex justify-center">
+              <svg class="w-16 h-16 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+            </div>
+            <h2 class="text-lg font-semibold text-gray-900">Certificate Created!</h2>
+            <p class="text-sm text-gray-600">Your certificate has been successfully created.</p>
+            <button
+              (click)="closeSuccessPopup()"
+              class="mt-4 px-6 py-2 rounded-full text-sm bg-app-accent text-app-dark hover:bg-app-accent-dark transition"
+            >
+              View Certificates
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (creationError) {
+      <div class="fixed top-4 right-4 z-50 bg-red-50 border border-red-200 rounded-lg p-4 shadow-lg max-w-md">
+        <div class="flex items-start gap-3">
+          <svg class="w-5 h-5 text-red-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <div class="flex-1">
+            <p class="text-sm text-red-800">{{ creationError }}</p>
+          </div>
+          <button (click)="creationError = null" class="text-red-500 hover:text-red-700">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    }
+
+  </main>
+</div>
