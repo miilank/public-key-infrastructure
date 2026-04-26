@@ -14,6 +14,16 @@ export interface LoginResponseDto {
   accessToken: string;
   role: string;
 }
+
+export interface UserProfileDTO {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+  organization: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -67,7 +77,9 @@ export class AuthService {
   public activateCAAccount(activationToken: string, challengeSolution: string, password: string, confirmPassword: string) : Observable<Object> {
     return this.http.post(this.config.activateCAUrl, {activationToken, challengeSolution, password, confirmPassword});
   }
-
+  getCurrentUser() {
+    return this.http.get<UserProfileDTO>(`${this.config.baseUrl}/auth/me`);
+  }
   public logout(): void {
     this.accessToken = null;
     this.userRole = null;

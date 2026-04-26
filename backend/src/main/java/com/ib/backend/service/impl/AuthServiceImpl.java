@@ -182,6 +182,7 @@ public class AuthServiceImpl implements AuthService {
         userRepository.save(user);
         organizationRepository.save(org);
     }
+    @Override
     public LoginResponseDTO login(LoginRequestDTO request) {
         String email = request.getEmail().trim().toLowerCase();
 
@@ -198,5 +199,14 @@ public class AuthServiceImpl implements AuthService {
 
         String token = jwtService.generateToken(user);
         return new LoginResponseDTO(token, user.getRole().name());
+    }
+
+    @Override
+    public UserProfileDTO getCurrentUser(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "User not found."));
+
+        return new UserProfileDTO(user);
     }
 }

@@ -9,6 +9,7 @@ import {CertificateListComponent} from './features/registered/certificates/certi
 import { AdminCertificateCreationComponent } from './features/admin/certificate-creation/certificate-creation';
 import { AllCertificatesComponent } from './features/admin/all-certificates/all-certificates.component';
 import {CaCertificateListComponent} from './features/ca/ca-certificate-list/ca-certificate-list.component';
+import {CaCertificateCreationComponent} from './features/ca/ca-certificate-creation/ca-certificate-creation';
 
 
 export const routes: Routes = [
@@ -25,5 +26,6 @@ export const routes: Routes = [
       ]},
     { path: 'ca', children: [
       { path: 'org-certificates', component: CaCertificateListComponent },
+        { path: 'create-certificate', component: CaCertificateCreationComponent},
       ]}
 ];

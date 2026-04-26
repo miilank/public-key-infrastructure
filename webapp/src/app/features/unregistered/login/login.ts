@@ -44,7 +44,7 @@ export class LoginComponent {
         if (role === 'ADMIN') {
           this.router.navigate(['/admin/all-certificates']);
         } else if (role === 'CA') {
-          this.router.navigate(['/ca/org-certificates']);
+          this.router.navigate(['/ca/create-certificate']);
         } else {
           this.router.navigate(['/my-certificates']);
         }

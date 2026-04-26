@@ -1,5 +1,6 @@
 package com.ib.backend.service.impl;
 
+import com.ib.backend.dto.certificate.AvailableIssuerDTO;
 import com.ib.backend.dto.certificate.CertificateCreationDTO;
 import com.ib.backend.dto.certificate.CertificateDTO;
 import com.ib.backend.model.Certificate;
@@ -98,18 +99,27 @@ public class CertificateServiceImpl implements CertificateService {
                 new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error fetching user.")
         );
 
-        Organization certOrg = (request.getOrganizationName() != null
-                                && !request.getOrganizationName().isEmpty()
-                                && request.getType()!=CertificateType.END_ENTITY) // for EE, if org is provided it'll be in PEM but not model
-            ? organizationRepository.findByName(request.getOrganizationName()).orElseThrow(() ->
-                    new ResponseStatusException(HttpStatus.NOT_FOUND, "Organization not found."))
-            : null;
+        Organization certOrg;
+        if (user.getRole() == UserRole.CA) {
+            if (user.getOrganization() == null || user.getOrganization().isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CA user has no organization assigned.");
+            }
+
+            certOrg = organizationRepository.findByName(user.getOrganization()).orElseThrow(() ->
+                    new ResponseStatusException(HttpStatus.NOT_FOUND, "CA user's organization not found."));
+        } else {
+            certOrg = (request.getOrganizationName() != null && !request.getOrganizationName().isEmpty())
+                    ? organizationRepository.findByName(request.getOrganizationName()).orElseThrow(() ->
+                        new ResponseStatusException(HttpStatus.NOT_FOUND, "Organization not found."))
+                    : null;
+        }
 
         Certificate issuer = request.getIssuerCertificateId() != null
-            ? getAndValidateIssuer(request.getIssuerCertificateId(), request)
+            ? getAndValidateIssuer(request.getIssuerCertificateId(), request, user, certOrg)
             : null;
 
-        validateCertCreation(request, user, certOrg);
+        validateCertCreation(request, user, certOrg, issuer);
+
         PrivateKey signingKey;
         try {
             signingKey = resolveSigningKey(request);
@@ -139,7 +149,7 @@ public class CertificateServiceImpl implements CertificateService {
         return certificateRepository.save(cert);
     }
 
-    Certificate getAndValidateIssuer(Long id, CertificateCreationDTO request) {
+    Certificate getAndValidateIssuer(Long id, CertificateCreationDTO request,  User user, Organization certOrg) {
         Certificate issuer = certificateRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Issuer certificate not found"));
 
@@ -163,14 +173,32 @@ public class CertificateServiceImpl implements CertificateService {
         if (!issuer.verifySignature()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid issuer signature");
         }
+        if (user.getRole() == UserRole.CA) {
+            if (issuer.getOrganization() == null) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Issuer has no organization.");
+            }
+
+            if (!issuer.getOrganization().getName().equals(certOrg.getName())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "CA user may use only issuer certificates from their own organization.");
+            }
+        }
 
         return issuer;
     }
 
-    void validateCertCreation(CertificateCreationDTO request, User user, Organization certOrg) {
+    void validateCertCreation(CertificateCreationDTO request, User user, Organization certOrg, Certificate issuer) {
         if(user.getRole() == UserRole.CA) {
-            if(request.getType() == CertificateType.ROOT) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-            if(!certOrg.getMembers().contains(user)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+            if(request.getType() == CertificateType.ROOT) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "CA users cannot issue root certificates.");
+            if (certOrg == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CA user must belong to an organization.");
+            }
+            if (request.getType() == CertificateType.INTERMEDIATE || request.getType() == CertificateType.END_ENTITY) {
+                if (!certOrg.getName().equals(user.getOrganization())) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                            "CA user can issue certificates only for their own organization.");
+                }
+            }
         }
         else if(user.getRole() == UserRole.USER) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         if (request.getType() == CertificateType.ROOT && request.getIssuerCertificateId() != null) {
@@ -393,5 +421,32 @@ public class CertificateServiceImpl implements CertificateService {
             dto.setIssuerCommonName(cert.getIssuer().getCommonName());
         }
         return dto;
+    }
+
+    public List<AvailableIssuerDTO> getAvailableCaIssuers(Authentication auth) {
+        User user = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "User not found."));
+
+        if (user.getRole() != UserRole.CA) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only CA users can access this resource.");
+        }
+
+        String organizationName = user.getOrganization();
+
+        return certificateRepository.findAll().stream()
+                .filter(cert -> cert.getOrganization() != null)
+                .filter(cert -> organizationName.equals(cert.getOrganization().getName()))
+                .filter(cert -> cert.getStatus() == CertificateStatus.ACTIVE)
+                .filter(cert -> cert.getType() == CertificateType.ROOT || cert.getType() == CertificateType.INTERMEDIATE)
+                .filter(cert -> cert.getValidFrom().isBefore(LocalDateTime.now()) || cert.getValidFrom().isEqual(LocalDateTime.now()))
+                .filter(cert -> cert.getValidTo().isAfter(LocalDateTime.now()))
+                .map(cert -> new AvailableIssuerDTO(
+                        cert.getId(),
+                        cert.getCommonName(),
+                        cert.getType().name(),
+                        cert.getOrganization().getName()
+                ))
+                .toList();
     }
 }

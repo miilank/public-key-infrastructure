@@ -40,4 +40,8 @@ export class CertificateService {
   getOrganizationCertificates(){
     return this.http.get<CertificateDTO[]>(`${this.config.baseUrl}/certificates/organization`);
   }
+
+  getAvailableCaIssuers() {
+    return this.http.get<any[]>(`${this.config.baseUrl}/certificates/available-ca-issuers`);
+  }
 }
