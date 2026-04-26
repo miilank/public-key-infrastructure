@@ -6,6 +6,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Data
 @AllArgsConstructor @NoArgsConstructor
@@ -17,11 +19,19 @@ public class CertificateCreationDTO {
     private String state;
     private String country;
 
+    private String email;
+    private String surname;
+    private String givenName;
+
     private LocalDateTime validFrom;
     private LocalDateTime validTo;
+
     private CertificateType type;
+    private Long issuerCertificateId;
 
     private String subjectPublicKeyBase64;
     private String subjectPrivateKeyBase64; // For root and CA
-    private Long issuerCertificateId;
+
+    private List<SanEntryDTO> subjectAlternativeNames = new ArrayList<>();
+    private List<String> extendedKeyUsages = new ArrayList<>();
 }

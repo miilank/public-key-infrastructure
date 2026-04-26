@@ -8,7 +8,7 @@
 
       <form #certForm="ngForm" (ngSubmit)="certForm.valid && subjectPublicKeyBase64 && onSubmit()" class="space-y-6">
 
-        <!-- Row 1: Common Name + Email -->
+        <!-- Common Name -->
         <div class="flex flex-col gap-2">
           <label class="text-white font-normal font-poppins">Common Name</label>
           <input
@@ -29,78 +29,169 @@
           }
         </div>
 
-        <!-- Row 2: Organization + Organization Unit -->
-        <div class="grid grid-cols-2 gap-4">
+        <section class="space-y-6">
+          <!-- Organization + Organization Unit -->
+          <div class="grid grid-cols-2 gap-4">
+            <div class="flex flex-col gap-2">
+              <label class="text-white font-normal font-poppins">
+                Organization
+                <span class="text-gray-500 font-normal text-xs ml-1">(required for root and CA)</span>
+              </label>
+              <input
+                type="text"
+                name="organizationName"
+                [(ngModel)]="organizationName"
+                #orgCtrl="ngModel"
+                class="input-base w-full"
+                placeholder="Organization"
+              />
+            </div>
+ 
+            <div class="flex flex-col gap-2">
+              <label class="text-white font-normal font-poppins">
+                Organization Unit
+                  <span class="text-gray-500 font-normal text-xs ml-1">(optional)</span>
+              </label>
+              <input
+                type="text"
+                name="organizationUnit"
+                [(ngModel)]="organizationUnit"
+                class="input-base w-full"
+                placeholder="Department"
+              />
+            </div>
+          </div>
+ 
+          <!-- Given Name + Surname -->
+          <div class="grid grid-cols-2 gap-4">
+            <div class="flex flex-col gap-2">
+              <label class="text-white font-normal font-poppins">
+                Given Name
+                <span class="text-gray-500 font-normal text-xs ml-1">(optional)</span>
+              </label>
+              <input
+                type="text"
+                name="givenName"
+                [(ngModel)]="givenName"
+                class="input-base w-full"
+                placeholder="First name"
+              />
+            </div>
+ 
+            <div class="flex flex-col gap-2">
+              <label class="text-white font-normal font-poppins">
+                Surname
+                <span class="text-gray-500 font-normal text-xs ml-1">(optional)</span>
+              </label>
+              <input
+                type="text"
+                name="surname"
+                [(ngModel)]="surname"
+                class="input-base w-full"
+                placeholder="Last name"
+              />
+            </div>
+          </div>
+ 
+          <!-- Email -->
           <div class="flex flex-col gap-2">
-            <label class="text-white font-normal font-poppins">Organization</label>
+            <label class="text-white font-normal font-poppins">
+              Email Address
+              <span class="text-gray-500 font-normal text-xs ml-1">(optional)</span>
+            </label>
             <input
-              type="text"
-              name="organizationName"
-              [(ngModel)]="organizationName"
-              #orgCtrl="ngModel"
-              required
-              minlength="2"
+              type="email"
+              name="email"
+              [(ngModel)]="email"
+              #emailCtrl="ngModel"
+              email
               class="input-base w-full"
-              placeholder="Organization"
+              placeholder="user@example.com"
             />
-            @if (orgCtrl.invalid && (orgCtrl.dirty || orgCtrl.touched)) {
-              <p class="text-red-400 text-xs">
-                @if (orgCtrl.errors?.['required']) { <span>Organization is required.</span> }
-                @if (orgCtrl.errors?.['minlength']) { <span>Must be at least 2 characters.</span> }
-              </p>
+            @if (emailCtrl.invalid && (emailCtrl.dirty || emailCtrl.touched)) {
+              <p class="text-red-400 text-xs"><span>Enter a valid email address.</span></p>
             }
           </div>
+ 
+          <!-- Locality + State + Country -->
+          <div class="grid grid-cols-3 gap-4">
+            <div class="flex flex-col gap-2">
+              <label class="text-white font-normal font-poppins">
+                Locality
+                <span class="text-gray-500 font-normal text-xs ml-1">(optional)</span>
+              </label>
+              <input
+                type="text"
+                name="locality"
+                [(ngModel)]="locality"
+                class="input-base w-full"
+                placeholder="City"
+              />
+            </div>
+ 
+            <div class="flex flex-col gap-2">
+              <label class="text-white font-normal font-poppins">
+                State
+                <span class="text-gray-500 font-normal text-xs ml-1">(optional)</span>
+              </label>
+              <input
+                type="text"
+                name="state"
+                [(ngModel)]="state"
+                class="input-base w-full"
+                placeholder="State"
+              />
+            </div>
+ 
+            <div class="flex flex-col gap-2">
+              <label class="text-white font-normal font-poppins">
+                Country
+                <span class="text-gray-500 font-normal text-xs ml-1">(optional)</span>
+              </label>
+              <input
+                type="text"
+                name="country"
+                [(ngModel)]="country"
+                maxlength="2"
+                class="input-base w-full"
+                placeholder="CC"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- Certificate Type + Issuer ID -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Certificate Type</label>
+            <select
+              name="type"
+              [(ngModel)]="type"
+              #typeCtrl="ngModel"
+              required
+              class="input-base w-full"
+            >
+              @for (t of certificateTypes; track t) {
+                <option [value]="t">{{ t }}</option>
+              }
+            </select>
+          </div>
 
           <div class="flex flex-col gap-2">
-            <label class="text-white font-normal font-poppins">Organization Unit</label>
+            <label class="text-white font-normal font-poppins">
+              Issuer Certificate ID
+              <span class="text-gray-500 font-normal text-xs ml-1">(Leave empty for root)</span></label>
             <input
-              type="text"
-              name="organizationUnit"
-              [(ngModel)]="organizationUnit"
+              type="number"
+              name="issuerCertificateId"
+              [(ngModel)]="issuerCertificateId"
               class="input-base w-full"
-              placeholder="Organization Unit (optional)"
+              placeholder="ID"
             />
           </div>
         </div>
 
-        <!-- Row 3: Locality + State + Country -->
-        <div class="grid grid-cols-3 gap-4">
-          <div class="flex flex-col gap-2">
-            <label class="text-white font-normal font-poppins">Locality</label>
-            <input
-              type="text"
-              name="locality"
-              [(ngModel)]="locality"
-              class="input-base w-full"
-              placeholder="City (optional)"
-            />
-          </div>
-
-          <div class="flex flex-col gap-2">
-            <label class="text-white font-normal font-poppins">State</label>
-            <input
-              type="text"
-              name="state"
-              [(ngModel)]="state"
-              class="input-base w-full"
-              placeholder="State (optional)"
-            />
-          </div>
-
-          <div class="flex flex-col gap-2">
-            <label class="text-white font-normal font-poppins">Country</label>
-            <input
-              type="text"
-              name="country"
-              [(ngModel)]="country"
-              maxlength="2"
-              class="input-base w-full"
-              placeholder="CC (optional)"
-            />
-          </div>
-        </div>
-
-        <!-- Row 4: Valid From + Valid To -->
+        <!-- Valid From + Valid To -->
         <div class="grid grid-cols-2 gap-4">
           <div class="flex flex-col gap-2">
             <label class="text-white font-normal font-poppins">Valid From</label>
@@ -133,34 +224,113 @@
           </div>
         </div>
 
-        <!-- Row 5: Certificate Type + Issuer ID -->
-        <div class="grid grid-cols-2 gap-4">
-          <div class="flex flex-col gap-2">
-            <label class="text-white font-normal font-poppins">Certificate Type</label>
-            <select
-              name="type"
-              [(ngModel)]="type"
-              #typeCtrl="ngModel"
-              required
-              class="input-base w-full"
-            >
-              @for (t of certificateTypes; track t) {
-                <option [value]="t">{{ t }}</option>
+        <section class="space-y-6 border-b border-gray-700 pb-8">
+          <h2 class="text-gray-400 text-xs font-semibold uppercase tracking-widest border-b border-gray-700 pb-2">
+            Extensions
+          </h2>
+ 
+          <!-- Subject Alternative Names -->
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <label class="text-white font-normal font-poppins">
+                Subject Alternative Names
+              </label>
+              <button
+                type="button"
+                (click)="addSan()"
+                class="text-xs text-app-accent hover:text-app-accent-dark font-medium transition-colors flex items-center gap-1"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                Add SAN
+              </button>
+            </div>
+ 
+            <div class="flex flex-col gap-2">
+              @for (san of sans; track $index) {
+                <div class="flex gap-2 items-start">
+                  <select
+                    [name]="'sanType_' + $index"
+                    [(ngModel)]="san.type"
+                    class="input-base w-28 shrink-0"
+                  >
+                    @for (t of sanTypes; track t) {
+                      <option [value]="t">{{ t }}</option>
+                    }
+                  </select>
+ 
+                  <input
+                    type="text"
+                    [name]="'sanValue_' + $index"
+                    [(ngModel)]="san.value"
+                    #sanValueCtrl="ngModel"
+                    required
+                    class="input-base flex-1"
+                    [placeholder]="san.type === 'DNS' ? 'example.com'
+                                 : san.type === 'IP'  ? '1.1.1.1'
+                                 : san.type === 'EMAIL' ? 'user@example.com'
+                                 : 'https://example.com'"
+                  />
+ 
+                  <button
+                    type="button"
+                    (click)="removeSan($index)"
+                    class="text-gray-500 hover:text-red-400 transition-colors mt-2.5 shrink-0"
+                    aria-label="Remove SAN"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                  </button>
+                </div>
               }
-            </select>
+            </div>
           </div>
 
-          <div class="flex flex-col gap-2">
-            <label class="text-white font-normal font-poppins">Issuer Certificate ID</label>
-            <input
-              type="number"
-              name="issuerCertificateId"
-              [(ngModel)]="issuerCertificateId"
-              class="input-base w-full"
-              placeholder="Leave empty for self-signed"
-            />
+
+          <div class="flex flex-col gap-3">
+            <label class="text-white font-normal font-poppins">
+              Extended Key Usage
+              <span class="text-gray-500 font-normal text-xs ml-1">(optional)</span>
+            </label>
+            <div class="grid grid-cols-2 gap-2">
+              @for (eku of availableEKUs; track eku.value) {
+                <label
+                  class="flex items-center gap-3 px-3 py-2.5 rounded-lg border cursor-pointer transition-colors"
+                  [class.border-app-accent]="isEkuSelected(eku.value)"
+                  [class.bg-app-accent]="isEkuSelected(eku.value)"
+                  [class.bg-opacity-10]="isEkuSelected(eku.value)"
+                  [class.border-gray-700]="!isEkuSelected(eku.value)"
+                  [class.hover:border-gray-500]="!isEkuSelected(eku.value)"
+                >
+                  <input
+                    type="checkbox"
+                    class="hidden"
+                    [checked]="isEkuSelected(eku.value)"
+                    (change)="toggleEku(eku.value)"
+                  />
+
+                  <div
+                    class="w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 transition-colors"
+                    [class.bg-app-accent]="isEkuSelected(eku.value)"
+                    [class.border-gray-500]="!isEkuSelected(eku.value)"
+                  >
+                    @if (isEkuSelected(eku.value)) {
+                      <svg class="w-2.5 h-2.5 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                      </svg>
+                    }
+                  </div>
+                  <span class="text-sm font-normal font-poppins"
+                    [class.text-gray-400]="!isEkuSelected(eku.value)"
+                  >{{ eku.label }}</span>
+                </label>
+              }
+            </div>
           </div>
-        </div>
+        </section>
+
 
         <!-- Public Key File Upload -->
         <div class="flex flex-col gap-2">
@@ -224,7 +394,7 @@
         <div class="pt-4">
           <button
             type="submit"
-            [disabled]="certForm.invalid || !subjectPublicKeyBase64 || isSubmitting || (!subjectPrivateKeyBase64 && type!='END_ENTITY')"
+            [disabled]="certForm.invalid || !formCanSubmit"
             class="w-full bg-app-accent text-black text-sm font-normal font-poppins py-3 rounded-lg hover:bg-app-accent-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             @if (isSubmitting) {

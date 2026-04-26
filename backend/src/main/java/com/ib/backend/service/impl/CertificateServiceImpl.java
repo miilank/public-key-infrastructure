@@ -18,9 +18,7 @@ import org.apache.tomcat.util.http.parser.Authorization;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x500.X500NameBuilder;
 import org.bouncycastle.asn1.x500.style.BCStyle;
-import org.bouncycastle.asn1.x509.BasicConstraints;
-import org.bouncycastle.asn1.x509.Extension;
-import org.bouncycastle.asn1.x509.KeyUsage;
+import org.bouncycastle.asn1.x509.*;
 import org.bouncycastle.cert.CertIOException;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.X509v3CertificateBuilder;
@@ -47,6 +45,8 @@ import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.Date;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 @Service
 @AllArgsConstructor
@@ -74,7 +74,9 @@ public class CertificateServiceImpl implements CertificateService {
                 new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error fetching user.")
         );
 
-        Organization certOrg = (request.getOrganizationName() != null && !request.getOrganizationName().isEmpty())
+        Organization certOrg = (request.getOrganizationName() != null
+                                && !request.getOrganizationName().isEmpty()
+                                && request.getType()!=CertificateType.END_ENTITY) // for EE, if org is provided it'll be in PEM but not model
             ? organizationRepository.findByName(request.getOrganizationName()).orElseThrow(() ->
                     new ResponseStatusException(HttpStatus.NOT_FOUND, "Organization not found."))
             : null;
@@ -182,12 +184,17 @@ public class CertificateServiceImpl implements CertificateService {
         X500Name issuerX500Name = issuer != null ? issuer.getX500Name() : null;
 
         X500NameBuilder builder = new X500NameBuilder(BCStyle.INSTANCE);
-        if (request.getCommonName() != null) builder.addRDN(BCStyle.CN, request.getCommonName());
-        if (request.getOrganizationName() != null) builder.addRDN(BCStyle.O,  request.getOrganizationName());
-        if (request.getOrganizationUnit() != null) builder.addRDN(BCStyle.OU, request.getOrganizationUnit());
-        if (request.getLocality() != null) builder.addRDN(BCStyle.L,  request.getLocality());
-        if (request.getState() != null) builder.addRDN(BCStyle.ST, request.getState());
-        if (request.getCountry() != null) builder.addRDN(BCStyle.C,  request.getCountry());
+        Predicate<String> isBlankOrNull = str -> str == null || str.isBlank();
+
+        if (!isBlankOrNull.test(request.getCommonName())) builder.addRDN(BCStyle.CN, request.getCommonName());
+        if (!isBlankOrNull.test(request.getOrganizationName())) builder.addRDN(BCStyle.O, request.getOrganizationName());
+        if (!isBlankOrNull.test(request.getOrganizationUnit())) builder.addRDN(BCStyle.OU, request.getOrganizationUnit());
+        if (!isBlankOrNull.test(request.getLocality())) builder.addRDN(BCStyle.L, request.getLocality());
+        if (!isBlankOrNull.test(request.getState())) builder.addRDN(BCStyle.ST, request.getState());
+        if (!isBlankOrNull.test(request.getCountry())) builder.addRDN(BCStyle.C, request.getCountry());
+        if (!isBlankOrNull.test(request.getEmail()))  builder.addRDN(BCStyle.E, request.getEmail());
+        if (!isBlankOrNull.test(request.getSurname()))  builder.addRDN(BCStyle.SURNAME, request.getSurname());
+        if (!isBlankOrNull.test(request.getGivenName()))  builder.addRDN(BCStyle.GIVENNAME, request.getGivenName());
         X500Name name = builder.build();
 
         PublicKey publicKey;
@@ -261,6 +268,40 @@ public class CertificateServiceImpl implements CertificateService {
                 certBuilder.addExtension(Extension.keyUsage, true,
                         new KeyUsage(KeyUsage.digitalSignature | KeyUsage.keyEncipherment));
             }
+        }
+
+        // SSANs
+        if (!request.getSubjectAlternativeNames().isEmpty()) {
+            GeneralName[] generalNames = request.getSubjectAlternativeNames().stream()
+                    .map(san -> switch (san.getType()) {
+                        case DNS   -> new GeneralName(GeneralName.dNSName, san.getValue());
+                        case IP    -> new GeneralName(GeneralName.iPAddress, san.getValue());
+                        case EMAIL -> new GeneralName(GeneralName.rfc822Name, san.getValue());
+                        case URI   -> new GeneralName(GeneralName.uniformResourceIdentifier, san.getValue());
+                    })
+                    .toArray(GeneralName[]::new);
+
+            certBuilder.addExtension(Extension.subjectAlternativeName, false,
+                    new GeneralNames(generalNames));
+        }
+
+        // Extended Key Usage
+        if (!request.getExtendedKeyUsages().isEmpty()) {
+            KeyPurposeId[] purposes = request.getExtendedKeyUsages().stream()
+                    .map(eku -> switch (eku) {
+                        case "serverAuth" -> KeyPurposeId.id_kp_serverAuth;
+                        case "clientAuth" -> KeyPurposeId.id_kp_clientAuth;
+                        case "codeSigning" -> KeyPurposeId.id_kp_codeSigning;
+                        case "emailProtection" -> KeyPurposeId.id_kp_emailProtection;
+                        case "timeStamping" -> KeyPurposeId.id_kp_timeStamping;
+                        case "ocspSigning" -> KeyPurposeId.id_kp_OCSPSigning;
+                        default -> throw new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST, "Unrecognized EKU " + eku);
+                    })
+                    .toArray(KeyPurposeId[]::new);
+
+            certBuilder.addExtension(Extension.extendedKeyUsage, false,
+                    new ExtendedKeyUsage(purposes));
         }
 
         ContentSigner signer = new JcaContentSignerBuilder("SHA256WithRSAEncryption")
