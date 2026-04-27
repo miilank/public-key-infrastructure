@@ -10,6 +10,8 @@ import { AdminCertificateCreationComponent } from './features/admin/certificate-
 import { AllCertificatesComponent } from './features/admin/all-certificates/all-certificates.component';
 import {CaCertificateListComponent} from './features/ca/ca-certificate-list/ca-certificate-list.component';
 import {CaCertificateCreationComponent} from './features/ca/ca-certificate-creation/ca-certificate-creation';
+import {AdminLayout} from './features/admin/admin-layout/admin-layout/admin-layout';
+import {CaLayout} from './features/ca/ca-layout/ca-layout';
 
 
 export const routes: Routes = [
@@ -18,13 +20,13 @@ export const routes: Routes = [
     { path: 'activate-ca', component: CAActivationComponent},
     { path: 'signin', component: LoginComponent },
     { path: 'my-certificates', component: CertificateListComponent },
-    { path: 'admin', children: [
+    { path: 'admin', component:AdminLayout, children: [
       { path: 'register-ca', component: CaRegistrationComponent },
       { path: 'create-organization', component: CreateOrganizationComponent},
       { path: 'create-certificate', component: AdminCertificateCreationComponent},
       { path: 'all-certificates', component: AllCertificatesComponent}
       ]},
-    { path: 'ca', children: [
+    { path: 'ca', component: CaLayout, children: [
       { path: 'org-certificates', component: CaCertificateListComponent },
         { path: 'create-certificate', component: CaCertificateCreationComponent},
       ]}

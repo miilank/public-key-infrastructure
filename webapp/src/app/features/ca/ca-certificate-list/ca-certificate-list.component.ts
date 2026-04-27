@@ -6,7 +6,7 @@ import {HeaderComponent} from '../../shared/header.component';
 @Component({
   selector: 'app-ca-certificate-list',
   standalone: true,
-  imports: [CommonModule, HeaderComponent, HeaderComponent],
+  imports: [CommonModule],
   templateUrl: './ca-certificate-list.component.html'
 })
 export class CaCertificateListComponent implements OnInit {
