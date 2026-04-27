@@ -17,4 +17,6 @@ public interface AuthService {
 
     void activateCA(CAActivationDTO request);
     LoginResponseDTO login(LoginRequestDTO request);
+
+    UserProfileDTO getCurrentUser(String email);
 }

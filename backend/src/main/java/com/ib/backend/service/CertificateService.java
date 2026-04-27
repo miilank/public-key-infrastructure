@@ -1,5 +1,6 @@
 package com.ib.backend.service;
 
+import com.ib.backend.dto.certificate.AvailableIssuerDTO;
 import com.ib.backend.dto.certificate.CertificateCreationDTO;
 import com.ib.backend.dto.certificate.CertificateDTO;
 import com.ib.backend.model.Certificate;
@@ -16,4 +17,8 @@ public interface CertificateService {
     Certificate createCertificate(CertificateCreationDTO request, Authentication auth) throws Exception;
 
     List<CertificateDTO> getAllCertificates();
+
+    List<CertificateDTO> getOrganizationCertificates(String email);
+
+    List<AvailableIssuerDTO> getAvailableCaIssuers(Authentication auth);
 }

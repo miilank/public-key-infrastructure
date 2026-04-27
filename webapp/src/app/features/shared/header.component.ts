@@ -19,10 +19,10 @@ import { Subscription } from 'rxjs';
         </div>
         @if(showAuthButtons) {
           <div class="flex items-center gap-2 md:gap-3">
-            <button class="px-8 md:px-6 py-8 md:py-2.5 rounded-lg border-2 md:border-3 bg-app-dark border-app-accent text-app-accent text-sm md:text-base font-normal hover:bg-app-accent hover:text-app-dark transition-colors" routerLink="/signIn">
+            <button class="px-8 md:px-6 py-8 md:py-2.5 rounded-lg border-2 md:border-3 bg-app-dark border-app-accent text-app-accent text-sm md:text-base font-normal hover:bg-app-accent hover:text-app-dark transition-colors" routerLink="/signin">
               Sign In
             </button>
-            <button class="px-8 md:px-6 py-8 md:py-2.5 rounded-lg border-2 md:border-3 bg-app-accent border-app-dark text-app-dark text-sm md:text-base font-normal hover:bg-app-accent-dark hover:text-app-accent transition-colors" routerLink="/registerUser">
+            <button class="px-8 md:px-6 py-8 md:py-2.5 rounded-lg border-2 md:border-3 bg-app-accent border-app-dark text-app-dark text-sm md:text-base font-normal hover:bg-app-accent-dark hover:text-app-accent transition-colors" routerLink="/register">
               Register
             </button>
           </div>

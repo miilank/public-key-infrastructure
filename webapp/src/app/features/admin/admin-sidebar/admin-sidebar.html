@@ -1,0 +1,19 @@
+<nav class="mt-24 flex flex-col gap-3 font-poppins px-10">
+  @for (it of items; track it.route) {
+    <a
+      [routerLink]="it.route"
+      class="flex items-center gap-4 h-12 px-10 rounded-full cursor-pointer select-none transition-all duration-250"
+      [ngClass]="isActive(it.route)
+        ? 'bg-app-accent text-app-dark hover:brightness-95'
+        : 'text-white hover:bg-white/5'">
+      <span class="text-base">{{ it.label }}</span>
+    </a>
+  }
+
+  <button
+    type="button"
+    class="flex items-center gap-4 h-12 px-10 rounded-full text-white text-left hover:bg-white/5 cursor-pointer select-none transition-all duration-250"
+    (click)="signOut()">
+    <span class="text-base">Sign out</span>
+  </button>
+</nav>

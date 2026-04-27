@@ -40,7 +40,14 @@ export class LoginComponent {
       next: () => {
         this.isSubmitting = false;
         this.cdr.detectChanges();
-        this.router.navigate(['/my-certificates']);
+        const role = this.authService.getRole();
+        if (role === 'ADMIN') {
+          this.router.navigate(['/admin/all-certificates']);
+        } else if (role === 'CA') {
+          this.router.navigate(['/ca/create-certificate']);
+        } else {
+          this.router.navigate(['/my-certificates']);
+        }
       },
       error: (err) => {
         this.isSubmitting = false;
