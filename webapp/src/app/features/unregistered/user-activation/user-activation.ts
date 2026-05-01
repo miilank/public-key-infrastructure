@@ -17,12 +17,12 @@ export class UserActivationComponent {
   error = signal<boolean>(false);
   challengeLoaded = signal<boolean>(false);
   challenge: string = '';
- 
+
   errorMessage = '';
   token: string = '';
 
   privateKey = signal<string>('');
-  
+
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private authService = inject(AuthService);
@@ -34,7 +34,7 @@ export class UserActivationComponent {
       next: (response) => {
         this.challengeLoaded.set(true);
         this.challenge = response.challenge;
-      },       
+      },
       error: (err) => {
           this.error.set(true);
           this.errorMessage = err.error?.message || 'Failed to fetch the verification challenge. Please try again.';
@@ -74,7 +74,7 @@ export class UserActivationComponent {
           next: (response) => {
               this.loading.set(false);
               this.success.set(true);
-              setTimeout(() => this.router.navigate(['/signIn']), 2000);
+              setTimeout(() => this.router.navigate(['/sign-in']), 2000);
           },
           error: (err) => {
               this.loading.set(false);
