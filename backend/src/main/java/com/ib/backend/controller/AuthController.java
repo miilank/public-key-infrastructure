@@ -1,0 +1,78 @@
+package com.ib.backend.controller;
+
+import com.ib.backend.dto.auth.ActivationChallengeDTO;
+import com.ib.backend.dto.auth.CAActivationDTO;
+import com.ib.backend.dto.auth.LoginRequestDTO;
+import com.ib.backend.dto.auth.LoginResponseDTO;
+import com.ib.backend.dto.auth.RegisterRequestDTO;
+import com.ib.backend.dto.auth.CACreationDTO;
+import com.ib.backend.dto.user.UserProfileDTO;
+import com.ib.backend.model.User;
+import com.ib.backend.service.AuthService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/auth")
+@RequiredArgsConstructor
+public class AuthController {
+
+    private final AuthService authService;
+
+    // POST /api/auth/register
+    @PostMapping("/register")
+    public ResponseEntity<UserProfileDTO> register(@Valid @RequestBody RegisterRequestDTO request)
+    {
+        UserProfileDTO createdUser = authService.register(request);
+        return ResponseEntity.ok(createdUser);
+    }
+
+    // POST /api/auth/activate
+    @PostMapping("/activate")
+    public ResponseEntity<Void> activateAccount(@Valid @RequestBody ActivationChallengeDTO request) {
+        authService.activate(request.getActivationToken(), request.getChallengeSolution());
+        return ResponseEntity.ok().build();
+    }
+
+    // GET /api/auth/challenge
+    @GetMapping("/challenge")
+    public ResponseEntity<Map<String, String>> getChallenge(@RequestParam String token) {
+        Map<String, String> response = new HashMap<>();
+        response.put("challenge", authService.getChallenge(token));
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/register-ca")
+    public ResponseEntity<Void> registerCA(@Valid @RequestBody CACreationDTO request) {
+        authService.registerCA(request);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/activate-ca")
+    public ResponseEntity<Void> activateCA(@Valid @RequestBody CAActivationDTO request) {
+        authService.activateCA(request);
+        return ResponseEntity.ok().build();
+
+    }
+    // POST /api/auth/login
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponseDTO> login(@RequestBody LoginRequestDTO request) {
+        return ResponseEntity.ok(authService.login(request));
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<UserProfileDTO> getCurrentUser(Authentication auth) {
+        return ResponseEntity.ok(authService.getCurrentUser(auth.getName()));
+    }
+}
+
+
+

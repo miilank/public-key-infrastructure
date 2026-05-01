@@ -1,0 +1,228 @@
+<div class="min-h-screen flex flex-col bg-linear-to-b from-[#FDFBD4] to-[#f7f7f7] font-poppins">
+    <!-- Header -->
+    <app-header [showAuthButtons]="true"></app-header>
+
+    <!-- Centered form card -->
+    <main class="flex-1 flex items-center justify-center px-4 py-8">
+    <div class="w-full max-w-4xl bg-[#181818] rounded-md px-8 py-10 md:px-16 md:py-12 shadow-xl">
+
+        <form #registerForm="ngForm" (ngSubmit)="registerForm.valid && onSubmit()" class="space-y-6">
+        <!-- Row 1 -->
+        <div class="grid grid-cols-2 gap-4">
+            <!-- Name -->
+            <div class="col-span-1 flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Name</label>
+            <input
+                type="text"
+                name="firstName"
+                [(ngModel)]="firstName"
+                #firstNameCtrl="ngModel"
+                required
+                minlength="2"
+                class="input-base w-full"
+                placeholder="Name"
+            />
+            @if (firstNameCtrl.invalid && (firstNameCtrl.dirty || firstNameCtrl.touched)) {
+                <p class="text-red-400 text-xs">
+                @if (firstNameCtrl.errors?.['required']) { <span>Name is required.</span> }
+                @if (firstNameCtrl.errors?.['minlength']) { <span>Name must be at least 2 characters.</span> }
+                </p>
+            }
+            </div>
+
+            <!-- Surname -->
+            <div class="col-span-1 flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Surname</label>
+            <input
+                type="text"
+                name="lastName"
+                [(ngModel)]="lastName"
+                #lastNameCtrl="ngModel"
+                required
+                minlength="2"
+                class="input-base w-full"
+                placeholder="Surname"
+            />
+            @if (lastNameCtrl.invalid && (lastNameCtrl.dirty || lastNameCtrl.touched)) {
+                <p class="text-red-400 text-xs">
+                @if (lastNameCtrl.errors?.['required']) { <span>Surname is required.</span> }
+                @if (lastNameCtrl.errors?.['minlength']) { <span>Surname must be at least 2 characters.</span> }
+                </p>
+            }
+            </div>
+        </div>
+
+        <!-- Row 2 -->
+        <div class="grid grid-cols-2 gap-4">
+            <!-- Organization -->
+            <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Organization</label>
+            <input
+                type="text"
+                name="organization"
+                [(ngModel)]="organization"
+                #organizationCtrl="ngModel"
+                required
+                minlength="5"
+                class="input-base w-full"
+                placeholder="Organization"
+            />
+            @if (organizationCtrl.invalid && (organizationCtrl.dirty || organizationCtrl.touched)) {
+                <p class="text-red-400 text-xs">
+                @if (organizationCtrl.errors?.['required']) { <span>Organization is required.</span> }
+                </p>
+            }
+            </div>
+
+            <!-- Email -->
+            <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Email</label>
+            <input
+                type="email"
+                name="email"
+                [(ngModel)]="email"
+                #emailCtrl="ngModel"
+                required
+                email
+                class="input-base w-full"
+                placeholder="Email"
+            />
+            @if (emailCtrl.invalid && (emailCtrl.dirty || emailCtrl.touched)) {
+                <p class="text-red-400 text-xs">
+                @if (emailCtrl.errors?.['required']) { <span>Email is required.</span> }
+                @if (emailCtrl.errors?.['email']) { <span>Please enter a valid email address.</span> }
+                </p>
+            }
+            </div>
+        </div>
+
+        <!-- Publick ey -->
+        <div class="flex flex-col gap-2">
+        <label class="text-white font-normal font-poppins">Public key (Base64)</label>
+        <textarea
+            rows="4"
+            name="publicKey"
+            [(ngModel)]="publicKey"
+            #publicKeyCtrl="ngModel"
+            required
+            class="input-base w-full resize-y"
+            placeholder="Public key"
+        ></textarea>
+        @if (publicKeyCtrl.invalid && (publicKeyCtrl.dirty || publicKeyCtrl.touched)) {
+            <p class="text-red-400 text-xs">
+            @if (publicKeyCtrl.errors?.['required']) { <span>Public key is required.</span> }
+            </p>
+        }
+        </div>
+
+        <!-- Row 3 -->
+        <div class="grid grid-cols-2 gap-4">
+            <!-- Password -->
+            <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Password</label>
+            <input
+                type="password"
+                name="password"
+                [(ngModel)]="password"
+                #passwordCtrl="ngModel"
+                required
+                minlength="6"
+                class="input-base w-full"
+                placeholder="Password"
+            />
+            @if (passwordCtrl.invalid && (passwordCtrl.dirty || passwordCtrl.touched)) {
+                <p class="text-red-400 text-xs">
+                @if (passwordCtrl.errors?.['required']) { <span>Password is required.</span> }
+                @if (passwordCtrl.errors?.['minlength']) { <span>Password must be at least 8 characters.</span> }
+                </p>
+            }
+            </div>
+
+            <!-- Confirm Password -->
+            <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Confirm Password</label>
+            <input
+                type="password"
+                name="confirmPassword"
+                [(ngModel)]="confirmPassword"
+                #confirmCtrl="ngModel"
+                required
+                class="input-base w-full"
+                placeholder="Confirm Password"
+            />
+            @if (confirmCtrl.invalid && (confirmCtrl.dirty || confirmCtrl.touched)) {
+                <p class="text-red-400 text-xs">
+                @if (confirmCtrl.errors?.['required']) { <span>Confirm password is required.</span> }
+                </p>
+            }
+            </div>
+        </div>
+
+        <!-- Register button -->
+        <div class="pt-4">
+            <button
+            type="submit"
+            [disabled]="registerForm.invalid || password !== confirmPassword || isSubmitting"
+            class="w-full bg-app-accent text-black text-sm font-normal font-poppins py-3 rounded-lg hover:bg-app-accent-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+            @if (isSubmitting) {
+                <span>Registering...</span>
+            } @else {
+                <span>Register</span>
+            }
+            </button>
+        </div>
+          <p class="text-center text-sm text-gray-400 font-poppins">
+            Already have an account?
+            <a routerLink="/signin" class="text-app-accent hover:text-app-accent-dark transition-colors">Sign In</a>
+          </p>
+        </form>
+    </div>
+    @if (registrationSuccess) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center">
+        <!-- Backdrop -->
+        <div class="absolute inset-0 bg-black/50"></div>
+
+        <!-- Modal -->
+        <div class="relative z-10 w-full max-w-sm bg-white rounded-2xl shadow-xl p-6">
+        <div class="text-center space-y-4">
+            <div class="flex justify-center">
+            <svg class="w-16 h-16 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            </div>
+            <h2 class="text-lg font-semibold text-gray-900">Registration Successful!</h2>
+            <p class="text-sm text-gray-600">
+            Please check your email at <span class="font-medium">{{ email }}</span> to activate your account.
+            </p>
+            <button
+            (click)="closeSuccessPopup()"
+            class="mt-4 px-6 py-2 rounded-full text-sm bg-app-accent text-app-dark hover:bg-app-accent-dark transition"
+            >
+            Go to Sign In
+            </button>
+        </div>
+        </div>
+    </div>
+    }
+
+    <!-- Error Message -->
+    @if (registrationError) {
+    <div class="fixed top-4 right-4 z-50 bg-red-50 border border-red-200 rounded-lg p-4 shadow-lg max-w-md">
+        <div class="flex items-start gap-3">
+        <svg class="w-5 h-5 text-red-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <div class="flex-1">
+            <p class="text-sm text-red-800">{{ registrationError }}</p>
+        </div>
+        <button (click)="registrationError = null" class="text-red-500 hover:text-red-700">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+        </button>
+        </div>
+    </div>
+    }
+    </main>
+</div>

@@ -11,7 +11,7 @@ import { TokenInterceptor } from './core/interceptor/token.interceptor';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes, withViewTransitions()), provideClientHydration(withEventReplay()),
+    provideRouter(routes, withViewTransitions()),
     provideHttpClient(withInterceptorsFromDi()),
     { provide: HTTP_INTERCEPTORS, useClass: TokenInterceptor, multi: true },
   ]

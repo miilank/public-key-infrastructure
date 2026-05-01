@@ -35,8 +35,8 @@ public class SecurityConfig {
     @Bean
     static RoleHierarchy roleHierarchy() {
         return RoleHierarchyImpl.withDefaultRolePrefix()
-                .role("ADMIN").implies("DRIVER")
-                .role("DRIVER").implies("PASSENGER")
+                .role("ADMIN").implies("CA")
+                .role("CA").implies("USER")
                 .build();
     }
 

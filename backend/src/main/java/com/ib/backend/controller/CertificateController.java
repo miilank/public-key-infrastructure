@@ -1,0 +1,68 @@
+package com.ib.backend.controller;
+
+import com.ib.backend.dto.certificate.AvailableIssuerDTO;
+import com.ib.backend.dto.certificate.CertificateCreationDTO;
+import com.ib.backend.dto.certificate.CertificateDTO;
+import com.ib.backend.service.CertificateService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/certificates")
+@CrossOrigin
+public class CertificateController {
+
+    private final CertificateService certificateService;
+
+    public CertificateController(CertificateService certificateService) {
+        this.certificateService = certificateService;
+    }
+
+    @GetMapping("/my")
+    public ResponseEntity<List<CertificateDTO>> getMyCertificates(
+            @AuthenticationPrincipal String email) {
+        return ResponseEntity.ok(
+                certificateService.getMyCertificates(email)
+        );
+    }
+
+    @GetMapping("/all")
+    public ResponseEntity<List<CertificateDTO>> getAllCertificates() {
+        return ResponseEntity.ok(
+                certificateService.getAllCertificates()
+        );
+    }
+
+    @GetMapping("/organization")
+    @PreAuthorize("hasRole('CA')")
+    public ResponseEntity<List<CertificateDTO>> getOrganizationCertificates(Authentication auth) {
+        return ResponseEntity.ok(
+                certificateService.getOrganizationCertificates(auth.getName())
+        );
+    }
+
+    @PostMapping
+    public ResponseEntity<Void> createCertificate(@RequestBody CertificateCreationDTO request, Authentication auth) {
+        try {
+            certificateService.createCertificate(request, auth);
+        } catch (ResponseStatusException e) {
+            throw e;
+        }
+        catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to create certificate", e);
+        }
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/available-ca-issuers")
+    public ResponseEntity<List<AvailableIssuerDTO>> getAvailableCaIssuers(Authentication auth) {
+        return ResponseEntity.ok(certificateService.getAvailableCaIssuers(auth));
+    }
+}
