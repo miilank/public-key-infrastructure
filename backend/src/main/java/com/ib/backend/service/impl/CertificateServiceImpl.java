@@ -32,6 +32,7 @@ import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
@@ -58,6 +59,7 @@ public class CertificateServiceImpl implements CertificateService {
     private final UserRepository userRepository;
     private final KeyManagementService keyManagementService;
 
+    @Transactional(readOnly = true)
     public List<CertificateDTO> getMyCertificates(String email) {
         System.out.println("Looking for user with email: " + email);
         User user = userRepository.findByEmail(email)
@@ -80,6 +82,7 @@ public class CertificateServiceImpl implements CertificateService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<CertificateDTO> getOrganizationCertificates(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
@@ -420,6 +423,7 @@ public class CertificateServiceImpl implements CertificateService {
         if (cert.getIssuer() != null) {
             dto.setIssuerCommonName(cert.getIssuer().getCommonName());
         }
+        dto.setCertificateData(cert.getCertificateData());
         return dto;
     }
 

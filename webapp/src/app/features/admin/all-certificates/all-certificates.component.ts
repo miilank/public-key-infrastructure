@@ -13,6 +13,7 @@ export class AllCertificatesComponent implements OnInit {
   certificates: CertificateDTO[] = [];
   isLoading = true;
   error: string | null = null;
+  selectedCert: CertificateDTO | null = null;
 
   constructor(private certificateService: CertificateService, private cdr: ChangeDetectorRef) {}
 
@@ -29,5 +30,17 @@ export class AllCertificatesComponent implements OnInit {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  openCert(cert: CertificateDTO) {
+    this.selectedCert = cert;
+  }
+
+  closeCert() {
+    this.selectedCert = null;
+  }
+
+  formatCert(pem: string): string {
+    return this.certificateService.formatCert(pem);
   }
 }
