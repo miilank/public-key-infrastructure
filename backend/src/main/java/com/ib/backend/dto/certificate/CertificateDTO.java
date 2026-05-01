@@ -22,4 +22,5 @@ public class CertificateDTO {
     private CertificateStatus status;
     private String serialNumber;
     private String issuerCommonName;
+    private String certificateData;
 }
