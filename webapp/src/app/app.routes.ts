@@ -18,7 +18,7 @@ export const routes: Routes = [
     { path: 'register', component: RegistrationComponent },
     { path: 'activate', component: UserActivationComponent},
     { path: 'activate-ca', component: CAActivationComponent},
-    { path: 'signin', component: LoginComponent },
+    { path: 'sign-in', component: LoginComponent },
     { path: 'my-certificates', component: CertificateListComponent },
     { path: 'admin', component:AdminLayout, children: [
       { path: 'register-ca', component: CaRegistrationComponent },

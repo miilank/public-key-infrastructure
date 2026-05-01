@@ -33,9 +33,13 @@ export class AuthService {
     private http: HttpClient,
     private config: ConfigService
   ) {
+    this.accessToken = localStorage.getItem(this.tokenKey);
+    this.userRole = localStorage.getItem(this.roleKey);
   }
   private accessToken: string | null = null;
   private userRole: string | null = null;
+  private tokenKey: string = "pki.access_token"
+  private readonly roleKey = 'pki.user_role';
 
 
   public tokenIsPresent() : boolean {
@@ -43,7 +47,7 @@ export class AuthService {
   }
 
   public getToken() : string | null {
-    return this.accessToken;
+    return this.accessToken ?? localStorage.getItem(this.tokenKey);
   }
 
   public register(req: RegisterRequestDto) : Observable<Object> {
@@ -66,12 +70,14 @@ export class AuthService {
       tap(response => {
         this.accessToken = response.accessToken;
         this.userRole = response.role;
+        localStorage.setItem(this.tokenKey, this.accessToken);
+        localStorage.setItem(this.roleKey, this.userRole);
       })
     );
   }
 
   public getRole(): string | null {
-    return this.userRole;
+    return this.userRole ?? localStorage.getItem(this.roleKey);
   }
 
   public activateCAAccount(activationToken: string, challengeSolution: string, password: string, confirmPassword: string) : Observable<Object> {
@@ -83,5 +89,7 @@ export class AuthService {
   public logout(): void {
     this.accessToken = null;
     this.userRole = null;
+    localStorage.removeItem(this.tokenKey);
+    localStorage.removeItem(this.roleKey);
   }
 }

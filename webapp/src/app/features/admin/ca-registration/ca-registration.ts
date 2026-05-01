@@ -17,7 +17,7 @@ export interface CaRegisterRequestDto {
 
 @Component({
   selector: 'app-ca-registration',
-  imports: [CommonModule, FormsModule, HeaderComponent],
+  imports: [CommonModule, FormsModule],
   templateUrl: './ca-registration.html',
 })
 export class CaRegistrationComponent {
