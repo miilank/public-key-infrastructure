@@ -28,7 +28,7 @@ export interface CurrentUserDTO {
 }
 @Component({
   selector: 'app-ca-certificate-creation',
-  imports: [CommonModule, FormsModule, HeaderComponent, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './ca-certificate-creation.html'
 })
 export class CaCertificateCreationComponent implements OnInit {

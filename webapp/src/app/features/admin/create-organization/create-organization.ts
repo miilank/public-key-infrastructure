@@ -8,7 +8,7 @@ import { ConfigService } from '../../../core/services/config.service';
 
 @Component({
   selector: 'app-create-organization',
-  imports: [CommonModule, FormsModule, HeaderComponent],
+  imports: [CommonModule, FormsModule],
   templateUrl: './create-organization.html',
 })
 export class CreateOrganizationComponent {
@@ -22,7 +22,7 @@ export class CreateOrganizationComponent {
   private config = inject(ConfigService);
 
   orgName: string = '';
-  
+
   onSubmit() {
     this.isSubmitting = true;
 

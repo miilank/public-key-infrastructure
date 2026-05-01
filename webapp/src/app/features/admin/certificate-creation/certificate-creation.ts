@@ -7,12 +7,12 @@ import { CertificateService } from '../../../core/services/certificate.service';
 
 export type CertificateType = 'ROOT' | 'INTERMEDIATE' | 'END_ENTITY';
 export type SanType = 'DNS' | 'IP' | 'EMAIL' | 'URI';
- 
+
 export interface SanEntry {
   type: SanType;
   value: string;
 }
- 
+
 export interface CertificateCreationDTO {
   // DN fields
   commonName: string;
@@ -41,7 +41,7 @@ export interface CertificateCreationDTO {
 
 @Component({
   selector: 'app-certificate-creation',
-  imports: [CommonModule, FormsModule, HeaderComponent, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './certificate-creation.html'
 })
 export class AdminCertificateCreationComponent {
@@ -72,7 +72,7 @@ export class AdminCertificateCreationComponent {
 
   certificateTypes: CertificateType[] = ['ROOT', 'INTERMEDIATE', 'END_ENTITY'];
   sanTypes: SanType[] = ['DNS', 'IP', 'EMAIL', 'URI'];
- 
+
   availableEKUs = [
     { value: 'serverAuth',      label: 'TLS Server Authentication' },
     { value: 'clientAuth',      label: 'TLS Client Authentication' },
@@ -95,7 +95,7 @@ export class AdminCertificateCreationComponent {
   addSan() {
     this.sans.push({ type: 'DNS', value: '' });
   }
- 
+
   removeSan(index: number) {
     this.sans.splice(index, 1);
   }
@@ -109,7 +109,7 @@ export class AdminCertificateCreationComponent {
       this.extendedKeyUsages.splice(idx, 1);
     }
   }
- 
+
   isEkuSelected(value: string): boolean {
     return this.extendedKeyUsages.includes(value);
   }
@@ -127,7 +127,7 @@ export class AdminCertificateCreationComponent {
       // Strip PEM headers/footers and whitespace
       this.subjectPublicKeyBase64 = result
         .replace(/-----BEGIN [^-]+-----|-----END [^-]+-----/g, '')
-        .replace(/\s+/g, '');      
+        .replace(/\s+/g, '');
       this.cdr.detectChanges();
     };
     reader.readAsText(file);
@@ -151,11 +151,11 @@ export class AdminCertificateCreationComponent {
     };
     reader.readAsText(file);
   }
-   
+
   get sansValid(): boolean {
     return this.sans.every(s => s.value.trim().length > 0);
   }
- 
+
   get formCanSubmit(): boolean {
     return this.subjectPublicKeyBase64.length > 0
       && this.sansValid

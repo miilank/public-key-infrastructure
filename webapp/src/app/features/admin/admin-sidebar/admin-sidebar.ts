@@ -33,6 +33,6 @@ export class AdminSidebar {
   }
   signOut() : void {
     this.authService.logout();
-    this.router.navigateByUrl('/signin').catch(console.error);
+    this.router.navigateByUrl('/sign-in').catch(console.error);
   }
 }
