@@ -178,16 +178,16 @@
 
           <div class="flex flex-col gap-2">
             <label class="text-white font-normal font-poppins">
-              Issuer Certificate ID
+              Issuer Serial Number
             </label>
             <select
               name="issuerCertificateId"
-              [(ngModel)]="issuerCertificateId"
+              [(ngModel)]="issuerCertificateSerialNum"
               class="input-base w-full"
               required>
               <option [ngValue]="null">Select issuer</option>
-              @for (issuer of availableIssuers; track issuer.id){
-              <option [ngValue]="issuer.id">
+              @for (issuer of availableIssuers; track issuer.serialNumber){
+              <option [ngValue]="issuer.serialNumber">
                 {{ issuer.commonName }} ({{ issuer.type }}) - {{ issuer.organizationName }}
               </option>
               }

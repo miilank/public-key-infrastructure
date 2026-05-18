@@ -15,7 +15,7 @@ export interface SanEntry {
   value: string;
 }
 export interface AvailableIssuerDTO {
-  id: number;
+  serialNumber: string;
   commonName: string;
   type: 'ROOT' | 'INTERMEDIATE';
   organizationName: string;
@@ -47,7 +47,7 @@ export class CaCertificateCreationComponent implements OnInit {
   validTo = '';
   // Type & hierarchy
   type: CertificateType = 'END_ENTITY';
-  issuerCertificateId: number | null = null;
+  issuerCertificateSerialNum: string | null = null;
   // Keys
   subjectPublicKeyBase64 = '';
   subjectPrivateKeyBase64 = '';
@@ -191,7 +191,7 @@ export class CaCertificateCreationComponent implements OnInit {
   }
 
   get issuerSelected(): boolean {
-    return this.issuerCertificateId !== null;
+    return this.issuerCertificateSerialNum !== null;
   }
 
   get commonFieldsValid(): boolean {
@@ -223,6 +223,8 @@ export class CaCertificateCreationComponent implements OnInit {
     }
 
     this.isSubmitting = true;
+    let issuerSerial : string | null = this.issuerCertificateSerialNum ? this.issuerCertificateSerialNum.toUpperCase().replaceAll(":", "").trim() : null;
+
 
     const req: CertificateCreationDTO = {
       commonName: this.commonName,
@@ -237,7 +239,7 @@ export class CaCertificateCreationComponent implements OnInit {
       validFrom: this.validFrom,
       validTo: this.validTo,
       type: this.type,
-      issuerCertificateId: this.issuerCertificateId,
+      issuerCertificateSerialNum: issuerSerial,
       subjectPrivateKeyBase64: this.subjectPrivateKeyBase64,
       subjectPublicKeyBase64: this.subjectPublicKeyBase64,
       subjectAlternativeNames: this.sans.filter(s => s.value.trim().length > 0),

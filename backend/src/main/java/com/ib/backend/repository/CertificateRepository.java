@@ -7,10 +7,10 @@ import com.ib.backend.model.enums.CertificateType;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface CertificateRepository extends JpaRepository<Certificate, Long> {
     List<Certificate> findByUserAndType(User user, CertificateType type);
-
+    Optional<Certificate> findBySerialNumber(String serialNumber);
     List<Certificate> findByOrganization(Organization organization);
-
 }

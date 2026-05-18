@@ -68,12 +68,10 @@ public class Certificate {
     private Organization organization;
 
     // Private key encrypted with organization key
-    @Lob
     @Column(columnDefinition = "TEXT")
     private String encryptedPrivateKey;
 
     // Full certificate in PEM format (contains public key and signature)
-    @Lob
     @Column(columnDefinition = "TEXT")
     private String certificateData;
 

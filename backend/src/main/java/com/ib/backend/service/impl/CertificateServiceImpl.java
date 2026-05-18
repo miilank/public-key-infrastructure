@@ -15,12 +15,10 @@ import com.ib.backend.repository.UserRepository;
 import com.ib.backend.service.CertificateService;
 import com.ib.backend.service.KeyManagementService;
 import lombok.AllArgsConstructor;
-import org.apache.tomcat.util.http.parser.Authorization;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x500.X500NameBuilder;
 import org.bouncycastle.asn1.x500.style.BCStyle;
 import org.bouncycastle.asn1.x509.*;
-import org.bouncycastle.cert.CertIOException;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.X509v3CertificateBuilder;
 import org.bouncycastle.cert.jcajce.JcaX509ExtensionUtils;
@@ -47,7 +45,6 @@ import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.Date;
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 @Service
@@ -117,8 +114,8 @@ public class CertificateServiceImpl implements CertificateService {
                     : null;
         }
 
-        Certificate issuer = request.getIssuerCertificateId() != null
-            ? getAndValidateIssuer(request.getIssuerCertificateId(), request, user, certOrg)
+        Certificate issuer = request.getIssuerCertificateSerialNum() != null
+            ? getAndValidateIssuer(request.getIssuerCertificateSerialNum(), request, user, certOrg)
             : null;
 
         validateCertCreation(request, user, certOrg, issuer);
@@ -152,9 +149,11 @@ public class CertificateServiceImpl implements CertificateService {
         return certificateRepository.save(cert);
     }
 
-    Certificate getAndValidateIssuer(Long id, CertificateCreationDTO request,  User user, Organization certOrg) {
-        Certificate issuer = certificateRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Issuer certificate not found"));
+    Certificate getAndValidateIssuer(String serialNum, CertificateCreationDTO request,  User user, Organization certOrg) {
+        Certificate issuer = certificateRepository.findBySerialNumber(serialNum)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Issuer certificate not found"));
+        System.out.println(issuer.getEncryptedPrivateKey());
+        System.out.println(issuer.getCertificateData());
 
         if (issuer.getStatus() == CertificateStatus.REVOKED) {
             throw new ResponseStatusException(HttpStatus.GONE, "Issuer certificate has been revoked");
@@ -204,10 +203,10 @@ public class CertificateServiceImpl implements CertificateService {
             }
         }
         else if(user.getRole() == UserRole.USER) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        if (request.getType() == CertificateType.ROOT && request.getIssuerCertificateId() != null) {
+        if (request.getType() == CertificateType.ROOT && request.getIssuerCertificateSerialNum() != null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Root certificates cannot have an issuer.");
         }
-        if (request.getType() != CertificateType.ROOT && request.getIssuerCertificateId() == null) {
+        if (request.getType() != CertificateType.ROOT && request.getIssuerCertificateSerialNum() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Non-root certificates need an issuer.");
         }
         if ((request.getType() == CertificateType.ROOT || request.getType() == CertificateType.INTERMEDIATE)
@@ -221,7 +220,7 @@ public class CertificateServiceImpl implements CertificateService {
         KeyFactory keyFactory = KeyFactory.getInstance("RSA");
 
         if (request.getType() == CertificateType.END_ENTITY || request.getType() == CertificateType.INTERMEDIATE) {
-            Certificate cert = certificateRepository.findById(request.getIssuerCertificateId()).orElseThrow(() ->
+            Certificate cert = certificateRepository.findBySerialNumber(request.getIssuerCertificateSerialNum()).orElseThrow(() ->
                     new ResponseStatusException(HttpStatus.NOT_FOUND, "Issuing certificate not found."));
 
             Organization issuingOrg = cert.getOrganization();
@@ -446,7 +445,7 @@ public class CertificateServiceImpl implements CertificateService {
                 .filter(cert -> cert.getValidFrom().isBefore(LocalDateTime.now()) || cert.getValidFrom().isEqual(LocalDateTime.now()))
                 .filter(cert -> cert.getValidTo().isAfter(LocalDateTime.now()))
                 .map(cert -> new AvailableIssuerDTO(
-                        cert.getId(),
+                        cert.getSerialNumber(),
                         cert.getCommonName(),
                         cert.getType().name(),
                         cert.getOrganization().getName()
