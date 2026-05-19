@@ -1,21 +1,13 @@
 package com.ib.backend.controller;
 
-import com.ib.backend.dto.auth.ActivationChallengeDTO;
-import com.ib.backend.dto.auth.CAActivationDTO;
-import com.ib.backend.dto.auth.LoginRequestDTO;
-import com.ib.backend.dto.auth.LoginResponseDTO;
-import com.ib.backend.dto.auth.RegisterRequestDTO;
-import com.ib.backend.dto.auth.CACreationDTO;
+import com.ib.backend.dto.auth.*;
 import com.ib.backend.dto.user.UserProfileDTO;
-import com.ib.backend.model.User;
 import com.ib.backend.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.Authentication;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -71,6 +63,17 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseEntity<UserProfileDTO> getCurrentUser(Authentication auth) {
         return ResponseEntity.ok(authService.getCurrentUser(auth.getName()));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<RefreshTokenResponseDTO> refresh(@RequestBody RefreshTokenRequestDTO request) {
+        return ResponseEntity.ok(authService.refreshToken(request));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(Authentication auth) {
+        authService.logout(auth.getName());
+        return ResponseEntity.ok().build();
     }
 }
 

@@ -1,10 +1,6 @@
 package com.ib.backend.service;
 
-import com.ib.backend.dto.auth.CAActivationDTO;
-import com.ib.backend.dto.auth.LoginRequestDTO;
-import com.ib.backend.dto.auth.LoginResponseDTO;
-import com.ib.backend.dto.auth.RegisterRequestDTO;
-import com.ib.backend.dto.auth.CACreationDTO;
+import com.ib.backend.dto.auth.*;
 import com.ib.backend.dto.user.UserProfileDTO;
 
 public interface AuthService {
@@ -19,4 +15,6 @@ public interface AuthService {
     LoginResponseDTO login(LoginRequestDTO request);
 
     UserProfileDTO getCurrentUser(String email);
+    RefreshTokenResponseDTO refreshToken(RefreshTokenRequestDTO request);
+    void logout(String email);
 }
