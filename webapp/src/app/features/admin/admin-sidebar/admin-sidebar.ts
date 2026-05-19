@@ -32,7 +32,9 @@ export class AdminSidebar {
     return route === currentUrl;
   }
   signOut() : void {
-    this.authService.logout();
-    this.router.navigateByUrl('/sign-in').catch(console.error);
+    this.authService.logout().subscribe({
+      next: () => this.router.navigate(['/sign-in']),
+      error: () => this.router.navigate(['/sign-in'])
+    });
   }
 }

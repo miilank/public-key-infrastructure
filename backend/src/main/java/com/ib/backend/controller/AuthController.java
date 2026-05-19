@@ -6,6 +6,7 @@ import com.ib.backend.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -43,6 +44,7 @@ public class AuthController {
     }
 
     @PostMapping("/register-ca")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> registerCA(@Valid @RequestBody CACreationDTO request) {
         authService.registerCA(request);
         return ResponseEntity.ok().build();
@@ -61,6 +63,7 @@ public class AuthController {
     }
 
     @GetMapping("/me")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<UserProfileDTO> getCurrentUser(Authentication auth) {
         return ResponseEntity.ok(authService.getCurrentUser(auth.getName()));
     }
@@ -71,8 +74,8 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(Authentication auth) {
-        authService.logout(auth.getName());
+    public ResponseEntity<Void> logout(@RequestBody RefreshTokenRequestDTO request) {
+        authService.logout(request.getRefreshToken());
         return ResponseEntity.ok().build();
     }
 }

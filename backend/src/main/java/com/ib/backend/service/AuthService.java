@@ -16,5 +16,5 @@ public interface AuthService {
 
     UserProfileDTO getCurrentUser(String email);
     RefreshTokenResponseDTO refreshToken(RefreshTokenRequestDTO request);
-    void logout(String email);
+    void logout(String token);
 }

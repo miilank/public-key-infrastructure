@@ -7,4 +7,5 @@ public interface RefreshTokenService {
     RefreshToken createOrReplace(User user);
     RefreshToken verify(String token);
     void deleteByUser(User user);
+    void deleteByToken(String token);
 }

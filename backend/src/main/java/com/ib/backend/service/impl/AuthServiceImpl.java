@@ -215,10 +215,8 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public void logout(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
-        refreshTokenService.deleteByUser(user);
+    public void logout(String token) {
+        refreshTokenService.deleteByToken(token);
     }
 
     @Override
