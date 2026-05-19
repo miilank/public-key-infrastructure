@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { catchError, map, switchMap, tap } from 'rxjs/operators';
+import {catchError, finalize, map, switchMap, tap} from 'rxjs/operators';
 import { Observable, throwError } from 'rxjs';
 import { RegisterRequestDto } from '../../features/unregistered/registration/registration';
 import { ConfigService } from './config.service';
@@ -12,7 +12,8 @@ export interface LoginRequestDto {
 
 export interface LoginResponseDto {
   accessToken: string;
-  role: string;
+  refreshToken: string;
+  userRole: string;
 }
 
 export interface UserProfileDTO {
@@ -34,11 +35,15 @@ export class AuthService {
     private config: ConfigService
   ) {
     this.accessToken = localStorage.getItem(this.tokenKey);
+    this.refreshToken = localStorage.getItem(this.refreshTokenKey);
     this.userRole = localStorage.getItem(this.roleKey);
   }
   private accessToken: string | null = null;
   private userRole: string | null = null;
-  private tokenKey: string = "pki.access_token"
+  private refreshToken: string | null = null;
+
+  private readonly tokenKey: string = "pki.access_token"
+  private readonly refreshTokenKey: string = "pki.refresh_token"
   private readonly roleKey = 'pki.user_role';
 
 
@@ -48,6 +53,9 @@ export class AuthService {
 
   public getToken() : string | null {
     return this.accessToken ?? localStorage.getItem(this.tokenKey);
+  }
+  public getRefreshToken(): string | null {
+    return this.refreshToken ?? localStorage.getItem(this.refreshTokenKey);
   }
 
   public register(req: RegisterRequestDto) : Observable<Object> {
@@ -69,9 +77,26 @@ export class AuthService {
     return this.http.post<LoginResponseDto>(this.config.loginUrl, req).pipe(
       tap(response => {
         this.accessToken = response.accessToken;
-        this.userRole = response.role;
-        localStorage.setItem(this.tokenKey, this.accessToken);
-        localStorage.setItem(this.roleKey, this.userRole);
+        this.refreshToken = response.refreshToken;
+        this.userRole = response.userRole;
+
+        localStorage.setItem(this.tokenKey, response.accessToken);
+        localStorage.setItem(this.refreshTokenKey, response.refreshToken);
+        localStorage.setItem(this.roleKey, response.userRole);
+      })
+    );
+  }
+  public refreshAccessToken(): Observable<{ accessToken: string; refreshToken: string }> {
+    return this.http.post<{ accessToken: string; refreshToken: string }>(
+      `${this.config.baseUrl}/auth/refresh`,
+      { refreshToken: this.getRefreshToken() }
+    ).pipe(
+      tap(response => {
+        this.accessToken = response.accessToken;
+        this.refreshToken = response.refreshToken;
+
+        localStorage.setItem(this.tokenKey, response.accessToken);
+        localStorage.setItem(this.refreshTokenKey, response.refreshToken);
       })
     );
   }
@@ -86,10 +111,17 @@ export class AuthService {
   getCurrentUser() {
     return this.http.get<UserProfileDTO>(`${this.config.baseUrl}/auth/me`);
   }
-  public logout(): void {
-    this.accessToken = null;
-    this.userRole = null;
-    localStorage.removeItem(this.tokenKey);
-    localStorage.removeItem(this.roleKey);
+  public logout(): Observable<Object> {
+    return this.http.post(`${this.config.baseUrl}/auth/logout`, {}).pipe(
+      finalize(() => {
+        this.accessToken = null;
+        this.refreshToken = null;
+        this.userRole = null;
+
+        localStorage.removeItem(this.tokenKey);
+        localStorage.removeItem(this.refreshTokenKey);
+        localStorage.removeItem(this.roleKey);
+      })
+    );
   }
 }

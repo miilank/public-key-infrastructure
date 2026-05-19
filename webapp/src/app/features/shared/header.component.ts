@@ -39,7 +39,9 @@ export class HeaderComponent {
   constructor(private router: Router, private authService: AuthService) {}
 
   onLogoClick(): void {
-        this.authService.logout();
-        this.router.navigateByUrl("/sign-in");
+    this.authService.logout().subscribe({
+      next: () => this.router.navigate(['/sign-in']),
+      error: () => this.router.navigate(['/sign-in'])
+    });
   }
 }
