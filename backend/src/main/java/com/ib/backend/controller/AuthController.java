@@ -78,7 +78,7 @@ public class AuthController {
 
     // PUT /api/auth/change-password
     @PostMapping("change-password")
-    public ResponseEntity<Void> changePassword(@RequestBody ChangePasswordDTO request) {
+    public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordDTO request) {
         authService.changePassword(request);
         return ResponseEntity.ok().build();
     }

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HeaderComponent } from '../../shared/header.component';
 import { AuthService } from '../../../core/services/auth.service';
@@ -26,7 +26,10 @@ export class RegistrationComponent {
   lastName = '';
   email = '';
   organization = '';
-  publicKey = '';
+
+  publicKeyBase64 = signal<string>('');
+  publicKeyFileName = signal<string>('');
+
   confirmPassword = '';
 
   passwordDirty = false;
@@ -57,7 +60,7 @@ export class RegistrationComponent {
       firstName: this.firstName,
       lastName: this.lastName,
       organization: this.organization,
-      publicKey: this.publicKey,
+      publicKey: this.publicKeyBase64(),
     };
 
     this.authService.register(req).subscribe({
@@ -79,5 +82,23 @@ export class RegistrationComponent {
   closeSuccessPopup(): void {
     this.registrationSuccess = false;
     this.router.navigate(['/signin']);
+  }
+
+  onPublicFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (!input.files?.length) return;
+
+    const file = input.files[0];
+    this.publicKeyFileName.set(file.name);
+
+    const reader = new FileReader();
+    reader.onload = () => {
+    const result = reader.result as string;
+    // Strip PEM headers/footers and whitespace
+    this.publicKeyBase64.set(result
+        .replace(/-----BEGIN [^-]+-----|-----END [^-]+-----/g, '')
+        .replace(/\s+/g, ''));
+    };
+    reader.readAsText(file);
   }
 }

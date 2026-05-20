@@ -66,8 +66,8 @@ export class AuthService {
     return this.http.get<{ challenge: string }>(`${this.config.challengeUrl}?token=${token}`);
   }
 
-  public getPasswordChallenge(token: string): Observable<{ challenge: string }> {
-    return this.http.get<{ challenge: string }>(`${this.config.passwordChallengeUrl}?token=${token}`);
+  public getPasswordChallenge(email: string): Observable<{ challenge: string }> {
+    return this.http.get<{ challenge: string }>(`${this.config.passwordChallengeUrl}?email=${email}`);
   }
 
   public login(req: LoginRequestDto): Observable<LoginResponseDto> {

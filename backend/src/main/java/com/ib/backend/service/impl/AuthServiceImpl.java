@@ -19,8 +19,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.security.PublicKey;
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.Base64;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -208,13 +211,22 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public String getPasswordchallenge(String email) {
-        User user = userRepository.findByEmail(email).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+        Optional<User> optionalUser = userRepository.findByEmail(email);
+
+        if (optionalUser.isEmpty()) {
+            // Random impossible challenge to prevent email guessing
+            byte[] randomBytes = new byte[256];
+            new SecureRandom().nextBytes(randomBytes);
+            return Base64.getEncoder().encodeToString(randomBytes);
+        }
+
+        User user = optionalUser.get();
         if(!user.isActivated()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "User not activated.");
         }
         String challenge = UUID.randomUUID().toString();
-        user.setPasswordChallengeSolution(challenge);
+        user.setPasswordChallengeSolution(passwordEncoder.encode(challenge));
+        userRepository.save(user);
 
         PublicKey key = CryptoUtils.parsePublicKey(user.getPublicKey());
         return CryptoUtils.encrypt(key, challenge);
@@ -223,16 +235,18 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public void changePassword(ChangePasswordDTO request) {
         User user = userRepository.findByEmail(request.getEmail()).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+                new ResponseStatusException(HttpStatus.FORBIDDEN, "Invalid password change request."));
 
         if(!user.isActivated()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "User not activated.");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Invalid password change request.");
         }
-
-        if(!user.getPasswordChallengeSolution().equals(request.getSolution())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solution is incorrect.");
+        if(user.getPasswordChallengeSolution() == null ||
+                !passwordEncoder.matches(request.getSolution(), user.getPasswordChallengeSolution())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Invalid password change request.");
         }
 
         user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setPasswordChallengeSolution(null);
+        userRepository.save(user);
     }
 }
