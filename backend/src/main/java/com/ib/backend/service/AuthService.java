@@ -21,4 +21,6 @@ public interface AuthService {
     String getPasswordchallenge(String email);
 
     void changePassword(ChangePasswordDTO request);
+    RefreshTokenResponseDTO refreshToken(RefreshTokenRequestDTO request);
+    void logout(String token);
 }

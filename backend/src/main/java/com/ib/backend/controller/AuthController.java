@@ -2,15 +2,13 @@ package com.ib.backend.controller;
 
 import com.ib.backend.dto.auth.*;
 import com.ib.backend.dto.user.UserProfileDTO;
-import com.ib.backend.model.User;
 import com.ib.backend.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.Authentication;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -46,6 +44,7 @@ public class AuthController {
     }
 
     @PostMapping("/register-ca")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> registerCA(@Valid @RequestBody CACreationDTO request) {
         authService.registerCA(request);
         return ResponseEntity.ok().build();
@@ -64,6 +63,7 @@ public class AuthController {
     }
 
     @GetMapping("/me")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<UserProfileDTO> getCurrentUser(Authentication auth) {
         return ResponseEntity.ok(authService.getCurrentUser(auth.getName()));
     }
@@ -80,6 +80,14 @@ public class AuthController {
     @PostMapping("change-password")
     public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordDTO request) {
         authService.changePassword(request);
+    @PostMapping("/refresh")
+    public ResponseEntity<RefreshTokenResponseDTO> refresh(@RequestBody RefreshTokenRequestDTO request) {
+        return ResponseEntity.ok(authService.refreshToken(request));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@RequestBody RefreshTokenRequestDTO request) {
+        authService.logout(request.getRefreshToken());
         return ResponseEntity.ok().build();
     }
 }

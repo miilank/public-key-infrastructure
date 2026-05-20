@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import javax.crypto.SecretKey;
 import java.time.Instant;
 import java.util.Date;
+import java.util.UUID;
 import java.util.function.Function;
 
 @Service
@@ -33,6 +34,7 @@ public class JwtServiceImpl implements JwtService {
                 .claim("firstName", user.getFirstName())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(expiry))
+                .id(UUID.randomUUID().toString())
                 .signWith(getSigningKey(), Jwts.SIG.HS512)
                 .compact();
     }

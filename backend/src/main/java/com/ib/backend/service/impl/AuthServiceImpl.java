@@ -3,6 +3,7 @@ package com.ib.backend.service.impl;
 import com.ib.backend.dto.auth.*;
 import com.ib.backend.dto.user.UserProfileDTO;
 import com.ib.backend.model.Organization;
+import com.ib.backend.model.RefreshToken;
 import com.ib.backend.model.User;
 import com.ib.backend.model.enums.UserRole;
 import com.ib.backend.repository.OrganizationRepository;
@@ -10,6 +11,7 @@ import com.ib.backend.repository.UserRepository;
 import com.ib.backend.service.AuthService;
 import com.ib.backend.service.EmailService;
 import com.ib.backend.service.JwtService;
+import com.ib.backend.service.RefreshTokenService;
 import com.ib.backend.utils.CryptoUtils;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,7 @@ public class AuthServiceImpl implements AuthService {
     private final EmailService emailService;
     private final OrganizationRepository organizationRepository;
     private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
 
     @Override
     @Transactional
@@ -196,8 +199,27 @@ public class AuthServiceImpl implements AuthService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
         }
 
-        String token = jwtService.generateToken(user);
-        return new LoginResponseDTO(token, user.getRole().name());
+        String accessToken = jwtService.generateToken(user);
+        String refreshToken = refreshTokenService.createOrReplace(user).getToken();
+        return new LoginResponseDTO(accessToken, refreshToken, user.getRole().name());
+    }
+
+    @Override
+    public RefreshTokenResponseDTO refreshToken(RefreshTokenRequestDTO request) {
+        RefreshToken existing = refreshTokenService.verify(request.getRefreshToken());
+        User user = existing.getUser();
+
+        String newAccessToken = jwtService.generateToken(user);
+
+        refreshTokenService.deleteByUser(user);
+        String newRefreshToken = refreshTokenService.createOrReplace(user).getToken();
+
+        return new RefreshTokenResponseDTO(newAccessToken, newRefreshToken);
+    }
+
+    @Override
+    public void logout(String token) {
+        refreshTokenService.deleteByToken(token);
     }
 
     @Override
