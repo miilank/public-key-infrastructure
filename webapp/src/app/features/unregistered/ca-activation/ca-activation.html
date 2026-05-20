@@ -10,20 +10,49 @@
             <div class="flex flex-col gap-2">
             <label class="text-white font-normal font-poppins">Password</label>
             <input
-                type="password"
-                name="password"
-                [(ngModel)]="password"
-                #passwordCtrl="ngModel"
-                required
-                minlength="6"
-                class="input-base w-full"
-                placeholder="Password"
+            type="password"
+            (input)="onPasswordChanged($event.target.value)"
+            (blur)="passwordTouched = true"
+            class="input-base w-full"
+            placeholder="Password"
             />
-            @if (passwordCtrl.invalid && (passwordCtrl.dirty || passwordCtrl.touched)) {
-                <p class="text-red-400 text-xs">
-                @if (passwordCtrl.errors?.['required']) { <span>Password is required.</span> }
-                @if (passwordCtrl.errors?.['minlength']) { <span>Password must be at least 8 characters.</span> }
-                </p>
+            @if (passwordDirty || passwordTouched) {
+                @if (!zxcvbn.currentPassword()) {
+                    <p class="text-red-400 text-xs">Password is required.</p>
+                }
+            }
+            @if (zxcvbn.currentPassword()) {
+                <div class="space-y-1 text-xs">
+                    @if (zxcvbn.isChecking()) {
+                        <p class="text-gray-300">Checking password strength...</p>
+                    }
+
+                    @if (zxcvbn.strengthLabel()) {
+                        <p
+                            [class.text-red-400]="zxcvbn.strength() === 'weak'"
+                            [class.text-yellow-300]="zxcvbn.strength() === 'medium'"
+                            [class.text-green-400]="zxcvbn.strength() === 'strong'"
+                        >
+                            Password strength: {{ zxcvbn.strengthLabel() }}
+                        </p>
+                    }
+
+                    @if (zxcvbn.validationError()) {
+                        <p class="text-red-400">{{ zxcvbn.validationError() }}</p>
+                    }
+
+                    @if (zxcvbn.hint() && !zxcvbn.validationError() ) {
+                        <p class="text-gray-300">{{ zxcvbn.hint() }}</p>
+                    }
+
+                    @if (zxcvbn.suggestions().length) {
+                        <ul class="list-disc pl-5 text-gray-300 space-y-0.5">
+                            @for (suggestion of zxcvbn.suggestions(); track suggestion) {
+                                <li>{{ suggestion }}</li>
+                            }
+                        </ul>
+                    }
+                </div>
             }
             </div>
 
@@ -67,6 +96,7 @@
           <div class="flex gap-3 justify-end pt-2">
             <button
               type="submit"
+              [disabled]="zxcvbn.currentPassword() !== confirmPassword || !zxcvbn.isAcceptable()"
               class="h-10 px-4 rounded-md border-2 border-neutral-200 bg-app-accent text-sm text-neutral-900 hover:bg-app-accent-dark hover:text-app-accent cursor-pointer transition">
               Verify
             </button>

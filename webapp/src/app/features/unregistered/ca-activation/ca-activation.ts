@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { Utils } from '../../../core/utils';
+import { ZxcvbnService } from '../../../core/services/zxcvbn.service';
 
 @Component({
   selector: 'app-ca-activation',
@@ -16,9 +17,11 @@ export class CAActivationComponent {
   success = signal<boolean>(false);
   error = signal<boolean>(false);
   challengeLoaded = signal<boolean>(false);
+  passwordTouched = false;
+  passwordDirty = false;
+  
   challenge: string = '';
 
-  password = '';
   confirmPassword = '';
 
   errorMessage = '';
@@ -29,6 +32,7 @@ export class CAActivationComponent {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private authService = inject(AuthService);
+  readonly zxcvbn = inject(ZxcvbnService);
 
   ngOnInit() {
     this.token = this.route.snapshot.queryParams['token'];
@@ -43,6 +47,9 @@ export class CAActivationComponent {
           this.errorMessage = err.error?.message || 'Failed to fetch the verification challenge. Please try again.';
        }
     });
+  }
+  onPasswordChanged(value: string): void {
+    this.zxcvbn.onPasswordChanged(value);
   }
 
   async activateAccount() {
@@ -74,7 +81,7 @@ export class CAActivationComponent {
         );
         const decryptedString = new TextDecoder("utf-8").decode(decryptedBytes);
 
-        this.authService.activateCAAccount(this.token, decryptedString, this.password, this.confirmPassword).subscribe({
+        this.authService.activateCAAccount(this.token, decryptedString, this.zxcvbn.currentPassword(), this.confirmPassword).subscribe({
           next: (response) => {
               this.loading.set(false);
               this.success.set(true);
@@ -94,5 +101,4 @@ export class CAActivationComponent {
         this.errorMessage = err.message || 'Activation failed. Please try again.';
       }
     }
-
 }

@@ -1,10 +1,6 @@
 package com.ib.backend.service.impl;
 
-import com.ib.backend.dto.auth.CAActivationDTO;
-import com.ib.backend.dto.auth.LoginRequestDTO;
-import com.ib.backend.dto.auth.LoginResponseDTO;
-import com.ib.backend.dto.auth.RegisterRequestDTO;
-import com.ib.backend.dto.auth.CACreationDTO;
+import com.ib.backend.dto.auth.*;
 import com.ib.backend.dto.user.UserProfileDTO;
 import com.ib.backend.model.Organization;
 import com.ib.backend.model.User;
@@ -208,5 +204,35 @@ public class AuthServiceImpl implements AuthService {
                         HttpStatus.NOT_FOUND, "User not found."));
 
         return new UserProfileDTO(user);
+    }
+
+    @Override
+    public String getPasswordchallenge(String email) {
+        User user = userRepository.findByEmail(email).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+        if(!user.isActivated()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "User not activated.");
+        }
+        String challenge = UUID.randomUUID().toString();
+        user.setPasswordChallengeSolution(challenge);
+
+        PublicKey key = CryptoUtils.parsePublicKey(user.getPublicKey());
+        return CryptoUtils.encrypt(key, challenge);
+    }
+
+    @Override
+    public void changePassword(ChangePasswordDTO request) {
+        User user = userRepository.findByEmail(request.getEmail()).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+
+        if(!user.isActivated()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "User not activated.");
+        }
+
+        if(!user.getPasswordChallengeSolution().equals(request.getSolution())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solution is incorrect.");
+        }
+
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
     }
 }

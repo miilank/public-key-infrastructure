@@ -16,12 +16,12 @@ public class RegisterRequestDTO {
     private String email;
 
     @NotBlank(message = "Password is required")
-    @Size(min = 8, message = "Password must be at least 8 characters")
+    @Size(min = 15, message = "Password must be at least 8 characters")
     @Size(max = 128, message = "Password must be shorter than 128 characters")
     private String password;
 
     @NotBlank(message = "Confirm password is required")
-    @Size(min = 8)
+    @Size(min = 15)
     private String confirmPassword;
 
     @NotBlank(message = "First name is required")

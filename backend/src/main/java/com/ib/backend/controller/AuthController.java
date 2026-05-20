@@ -1,11 +1,6 @@
 package com.ib.backend.controller;
 
-import com.ib.backend.dto.auth.ActivationChallengeDTO;
-import com.ib.backend.dto.auth.CAActivationDTO;
-import com.ib.backend.dto.auth.LoginRequestDTO;
-import com.ib.backend.dto.auth.LoginResponseDTO;
-import com.ib.backend.dto.auth.RegisterRequestDTO;
-import com.ib.backend.dto.auth.CACreationDTO;
+import com.ib.backend.dto.auth.*;
 import com.ib.backend.dto.user.UserProfileDTO;
 import com.ib.backend.model.User;
 import com.ib.backend.service.AuthService;
@@ -71,6 +66,21 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseEntity<UserProfileDTO> getCurrentUser(Authentication auth) {
         return ResponseEntity.ok(authService.getCurrentUser(auth.getName()));
+    }
+
+    // GET /api/auth/password-challenge
+    @GetMapping("password-challenge")
+    public ResponseEntity<Map<String, String>> getPasswordChallenge(@RequestParam String email) {
+        Map<String, String> response = new HashMap<>();
+        response.put("challenge", authService.getPasswordchallenge(email));
+        return ResponseEntity.ok(response);
+    }
+
+    // PUT /api/auth/change-password
+    @PostMapping("change-password")
+    public ResponseEntity<Void> changePassword(@RequestBody ChangePasswordDTO request) {
+        authService.changePassword(request);
+        return ResponseEntity.ok().build();
     }
 }
 

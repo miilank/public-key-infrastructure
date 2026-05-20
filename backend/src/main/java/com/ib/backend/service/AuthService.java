@@ -1,11 +1,9 @@
 package com.ib.backend.service;
 
-import com.ib.backend.dto.auth.CAActivationDTO;
-import com.ib.backend.dto.auth.LoginRequestDTO;
-import com.ib.backend.dto.auth.LoginResponseDTO;
-import com.ib.backend.dto.auth.RegisterRequestDTO;
-import com.ib.backend.dto.auth.CACreationDTO;
+import com.ib.backend.dto.auth.*;
 import com.ib.backend.dto.user.UserProfileDTO;
+
+import java.util.Map;
 
 public interface AuthService {
 
@@ -19,4 +17,8 @@ public interface AuthService {
     LoginResponseDTO login(LoginRequestDTO request);
 
     UserProfileDTO getCurrentUser(String email);
+
+    String getPasswordchallenge(String email);
+
+    void changePassword(ChangePasswordDTO request);
 }
