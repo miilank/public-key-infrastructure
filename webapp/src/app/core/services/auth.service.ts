@@ -73,6 +73,11 @@ export class AuthService {
   public getChallenge(token: string): Observable<{ challenge: string }> {
     return this.http.get<{ challenge: string }>(`${this.config.challengeUrl}?token=${token}`);
   }
+
+  public getPasswordChallenge(email: string): Observable<{ challenge: string }> {
+    return this.http.get<{ challenge: string }>(`${this.config.passwordChallengeUrl}?email=${email}`);
+  }
+
   public login(req: LoginRequestDto): Observable<LoginResponseDto> {
     return this.http.post<LoginResponseDto>(this.config.loginUrl, req).pipe(
       tap(response => {
@@ -108,6 +113,11 @@ export class AuthService {
   public activateCAAccount(activationToken: string, challengeSolution: string, password: string, confirmPassword: string) : Observable<Object> {
     return this.http.post(this.config.activateCAUrl, {activationToken, challengeSolution, password, confirmPassword});
   }
+
+  public changePassword(email: string, solution: string, password: string, confirmPassword: string) {
+    return this.http.post(this.config.changePasswordUrl, {email, solution, password, confirmPassword});
+  }
+
   getCurrentUser() {
     return this.http.get<UserProfileDTO>(`${this.config.baseUrl}/auth/me`);
   }

@@ -68,6 +68,18 @@ public class AuthController {
         return ResponseEntity.ok(authService.getCurrentUser(auth.getName()));
     }
 
+    // GET /api/auth/password-challenge
+    @GetMapping("password-challenge")
+    public ResponseEntity<Map<String, String>> getPasswordChallenge(@RequestParam String email) {
+        Map<String, String> response = new HashMap<>();
+        response.put("challenge", authService.getPasswordchallenge(email));
+        return ResponseEntity.ok(response);
+    }
+
+    // PUT /api/auth/change-password
+    @PostMapping("change-password")
+    public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordDTO request) {
+        authService.changePassword(request);
     @PostMapping("/refresh")
     public ResponseEntity<RefreshTokenResponseDTO> refresh(@RequestBody RefreshTokenRequestDTO request) {
         return ResponseEntity.ok(authService.refreshToken(request));

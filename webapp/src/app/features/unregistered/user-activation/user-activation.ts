@@ -21,7 +21,8 @@ export class UserActivationComponent {
   errorMessage = '';
   token: string = '';
 
-  privateKey = signal<string>('');
+  privateKeyBase64 = signal<string>('');
+  privateKeyFileName = signal<string>('');
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -33,10 +34,13 @@ export class UserActivationComponent {
     this.authService.getChallenge(this.token).subscribe({
       next: (response) => {
         this.challengeLoaded.set(true);
+        this.error.set(false);
         this.challenge = response.challenge;
       },
       error: (err) => {
           this.error.set(true);
+          this.loading.set(false);
+          this.success.set(false);
           this.errorMessage = err.error?.message || 'Failed to fetch the verification challenge. Please try again.';
        }
     });
@@ -49,7 +53,7 @@ export class UserActivationComponent {
     this.loading.set(true);
 
     try {
-      const cleanedKey = this.privateKey().replace(/-----BEGIN PRIVATE KEY-----/g, "").replace(/-----END PRIVATE KEY-----/g, "").replace(/\s+/g, "").trim();
+      const cleanedKey = this.privateKeyBase64().replace(/-----BEGIN PRIVATE KEY-----/g, "").replace(/-----END PRIVATE KEY-----/g, "").replace(/\s+/g, "").trim();
 
       const challengeBytes = Utils.base64ToArrayBuffer(this.challenge);
       const keyBytes = Utils.base64ToArrayBuffer(cleanedKey);
@@ -74,19 +78,39 @@ export class UserActivationComponent {
           next: (response) => {
               this.loading.set(false);
               this.success.set(true);
+              this.error.set(false);
               setTimeout(() => this.router.navigate(['/sign-in']), 2000);
           },
           error: (err) => {
-              this.loading.set(false);
-              this.error.set(true);
-              this.errorMessage = err.error?.message || 'Activation failed. Please try again.';
+            this.error.set(true);
+            this.loading.set(false);
+            this.success.set(false);
+            this.errorMessage = err.error?.message || 'Activation failed. Please try again.';
             }
         });
       } catch (err : any) {
-        this.loading.set(false);
         this.error.set(true);
+        this.loading.set(false);
+        this.success.set(false);
         this.errorMessage = err.message || 'Activation failed. Please try again.';
       }
     }
 
+  onPrivateFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (!input.files?.length) return;
+
+    const file = input.files[0];
+    this.privateKeyFileName.set(file.name);
+
+    const reader = new FileReader();
+    reader.onload = () => {
+    const result = reader.result as string;
+    // Strip PEM headers/footers and whitespace
+    this.privateKeyBase64.set(result
+        .replace(/-----BEGIN [^-]+-----|-----END [^-]+-----/g, '')
+        .replace(/\s+/g, ''));
+    };
+    reader.readAsText(file);
+  } 
 }

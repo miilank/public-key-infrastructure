@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HeaderComponent } from '../../shared/header.component';
 import { AuthService } from '../../../core/services/auth.service';
@@ -21,6 +21,7 @@ export class LoginComponent {
 
   loginError: string | null = null;
   isSubmitting = false;
+  isFetchingChallenge = false;
 
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
@@ -58,4 +59,27 @@ export class LoginComponent {
       }
     });
   }
-}
+
+  changePassword() {
+      this.isFetchingChallenge = true;
+      this.loginError = null;
+
+      this.authService.getPasswordChallenge(this.email).subscribe({
+        next: (response) => {
+          this.isFetchingChallenge = false;
+          this.cdr.detectChanges();
+          sessionStorage.setItem('passwordResetChallenge', response.challenge);   
+          this.router.navigate(['/change-password'], {
+            queryParams: { email : this.email }
+          });
+        },
+        error: (err) => {
+            this.isFetchingChallenge = false;
+            this.loginError = err.status === 403
+              ? 'Account not activated. Please check your email.'
+              : err.error?.message || 'Failed to fetch verification challenge. Please try again later.';
+            this.cdr.detectChanges();
+          }
+        });
+    }
+  }

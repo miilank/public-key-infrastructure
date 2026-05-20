@@ -12,10 +12,12 @@ import {CaCertificateListComponent} from './features/ca/ca-certificate-list/ca-c
 import {CaCertificateCreationComponent} from './features/ca/ca-certificate-creation/ca-certificate-creation';
 import {AdminLayout} from './features/admin/admin-layout/admin-layout/admin-layout';
 import {CaLayout} from './features/ca/ca-layout/ca-layout';
+import { ResetPasswordComponent } from './features/shared/reset-password/reset-password';
 
 
 export const routes: Routes = [
     { path: 'register', component: RegistrationComponent },
+    {path: 'change-password', component: ResetPasswordComponent },
     { path: 'activate', component: UserActivationComponent},
     { path: 'activate-ca', component: CAActivationComponent},
     { path: 'sign-in', component: LoginComponent },

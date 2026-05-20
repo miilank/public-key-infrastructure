@@ -1,4 +1,4 @@
-<div class="min-h-screen flex flex-col bg-linear-to-b from-[#FDFBD4] to-[#f7f7f7] font-poppins">
+<div class="min-h-screen flex flex-col bg-linear-to-b from-app-accent to-[#f7f7f7] font-poppins">
   <!-- Header -->
   <app-header [showAuthButtons]="true"></app-header>
 
@@ -47,6 +47,15 @@
               @if (passwordCtrl.errors?.['minlength']) { <span>Password must be at least 6 characters.</span> }
             </p>
           }
+          <p class="text-xs text-gray-400 font-poppins">
+            <button
+              type="button"
+              class="text-app-accent hover:text-app-accent-dark transition-colors"
+              (click)="changePassword()"
+            >
+              Forgot your password?
+            </button> 
+          </p>
         </div>
 
         <!-- Sign In button -->
@@ -58,6 +67,8 @@
           >
             @if (isSubmitting) {
               <span>Signing in...</span>
+            } @else if (isFetchingChallenge) {
+              <span> Changing password... </span>
             } @else {
               <span>Sign In</span>
             }
@@ -69,7 +80,6 @@
           Don't have an account?
           <a routerLink="/register" class="text-app-accent hover:text-app-accent-dark transition-colors">Register</a>
         </p>
-
       </form>
     </div>
 
@@ -91,6 +101,5 @@
         </div>
       </div>
     }
-
   </main>
 </div>

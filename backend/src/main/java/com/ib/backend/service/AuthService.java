@@ -3,6 +3,8 @@ package com.ib.backend.service;
 import com.ib.backend.dto.auth.*;
 import com.ib.backend.dto.user.UserProfileDTO;
 
+import java.util.Map;
+
 public interface AuthService {
 
     UserProfileDTO register(RegisterRequestDTO request);
@@ -15,6 +17,10 @@ public interface AuthService {
     LoginResponseDTO login(LoginRequestDTO request);
 
     UserProfileDTO getCurrentUser(String email);
+
+    String getPasswordchallenge(String email);
+
+    void changePassword(ChangePasswordDTO request);
     RefreshTokenResponseDTO refreshToken(RefreshTokenRequestDTO request);
     void logout(String token);
 }
