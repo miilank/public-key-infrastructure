@@ -69,4 +69,16 @@ public class CertificateController {
     public ResponseEntity<List<AvailableIssuerDTO>> getAvailableCaIssuers(Authentication auth) {
         return ResponseEntity.ok(certificateService.getAvailableCaIssuers(auth));
     }
+
+    @GetMapping("/{id}/download")
+    @PreAuthorize("hasAnyRole('ADMIN','CA','USER')")
+    public ResponseEntity<byte[]> downloadCertificate(@PathVariable Long id, @RequestParam(defaultValue = "pem") String format, Authentication auth) {
+        return certificateService.downloadCertificate(id, format, auth);
+    }
+
+    @GetMapping("/{id}/download-keystore")
+    @PreAuthorize("hasAnyRole('ADMIN','CA','USER')")
+    public ResponseEntity<byte[]> downloadKeystore(@PathVariable Long id, @RequestParam String password, Authentication auth) {
+        return certificateService.downloadKeystore(id, password, auth);
+    }
 }
