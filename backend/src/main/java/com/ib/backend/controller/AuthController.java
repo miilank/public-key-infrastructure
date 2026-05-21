@@ -80,6 +80,9 @@ public class AuthController {
     @PostMapping("change-password")
     public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordDTO request) {
         authService.changePassword(request);
+        return ResponseEntity.ok().build();
+    }
+
     @PostMapping("/refresh")
     public ResponseEntity<RefreshTokenResponseDTO> refresh(@RequestBody RefreshTokenRequestDTO request) {
         return ResponseEntity.ok(authService.refreshToken(request));

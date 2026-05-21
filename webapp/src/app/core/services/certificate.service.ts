@@ -47,6 +47,18 @@ export class CertificateService {
     return this.http.get<any[]>(`${this.config.baseUrl}/certificates/available-ca-issuers`);
   }
 
+  downloadCertificate(id: number, format: 'pem' | 'cer'): Observable<Blob> {
+    return this.http.get(`${this.config.baseUrl}/certificates/${id}/download?format=${format}`, {
+      responseType: 'blob'
+    });
+  }
+
+  downloadPkcs12(id: number, password: string): Observable<Blob> {
+    return this.http.get(`${this.config.baseUrl}/certificates/${id}/download-keystore?password=${encodeURIComponent(password)}`, {
+      responseType: 'blob'
+    });
+  }
+
   formatCert(pem: string): string {
     try {
       // node-forge parsira PEM string i gradi interni objekat sertifikata

@@ -27,21 +27,32 @@ import org.bouncycastle.openssl.jcajce.JcaPEMWriter;
 import org.bouncycastle.operator.ContentSigner;
 import org.bouncycastle.operator.OperatorCreationException;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.StringWriter;
 import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
 import java.security.*;
+import java.security.cert.CertificateEncodingException;
+import java.security.cert.CertificateException;
+import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
 import java.security.spec.InvalidKeySpecException;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Date;
 import java.util.List;
@@ -451,5 +462,147 @@ public class CertificateServiceImpl implements CertificateService {
                         cert.getOrganization().getName()
                 ))
                 .toList();
+    }
+    @Override
+    @Transactional(readOnly = true)
+    public ResponseEntity<byte[]> downloadCertificate(Long id, String format, Authentication auth) {
+        Certificate cert = getAuthorizedCertificate(id, auth);
+
+        try {
+            if ("cer".equalsIgnoreCase(format)) {
+                X509Certificate x509 = parsePemCertificate(cert.getCertificateData());
+                byte[] der = x509.getEncoded();
+
+                return ResponseEntity.ok()
+                        .header(HttpHeaders.CONTENT_DISPOSITION,
+                                "attachment; filename=certificate-" + cert.getSerialNumber() + ".cer")
+                        .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                        .body(der);
+            }
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            "attachment; filename=certificate-" + cert.getSerialNumber() + ".pem")
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                    .body(cert.getCertificateData().getBytes(StandardCharsets.UTF_8));
+
+        } catch (CertificateEncodingException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Failed to export certificate.",
+                    e
+            );
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ResponseEntity<byte[]> downloadKeystore(Long id, String password, Authentication auth) {
+        Certificate cert = getAuthorizedCertificate(id, auth);
+
+        if (password == null || password.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Keystore password is required.");
+        }
+
+        if (cert.getEncryptedPrivateKey() == null || cert.getOrganization() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Private key is not available for this certificate."
+            );
+        }
+
+        try {
+            String decryptedKeyBase64 = keyManagementService.decryptPrivateKey(
+                    cert.getEncryptedPrivateKey(),
+                    cert.getOrganization()
+            );
+
+            byte[] keyBytes = Base64.getDecoder().decode(decryptedKeyBase64);
+            PKCS8EncodedKeySpec keySpec = new PKCS8EncodedKeySpec(keyBytes);
+            PrivateKey privateKey = KeyFactory.getInstance("RSA").generatePrivate(keySpec);
+
+            java.security.cert.Certificate[] chain = buildCertificateChain(cert);
+
+            KeyStore keyStore = KeyStore.getInstance("PKCS12");
+            keyStore.load(null, null);
+            keyStore.setKeyEntry(
+                    cert.getSerialNumber(),
+                    privateKey,
+                    password.toCharArray(),
+                    chain
+            );
+
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            keyStore.store(bos, password.toCharArray());
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            "attachment; filename=certificate-" + cert.getSerialNumber() + ".p12")
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                    .body(bos.toByteArray());
+
+        } catch (Exception e) {
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Failed to export PKCS12 keystore.",
+                    e
+            );
+        }
+    }
+
+    private Certificate getAuthorizedCertificate(Long id, Authentication auth) {
+        User currentUser = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+
+        Certificate cert = certificateRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Certificate not found."));
+
+        switch (currentUser.getRole()) {
+            case ADMIN:
+                return cert;
+
+            case CA:
+                if (cert.getOrganization() == null ||
+                        !currentUser.getOrganization().equals(cert.getOrganization().getName())) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this certificate.");
+                }
+                return cert;
+
+            case USER:
+                if (cert.getUser() == null || !cert.getUser().getId().equals(currentUser.getId())) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this certificate.");
+                }
+                return cert;
+
+            default:
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this certificate.");
+        }
+    }
+
+    private X509Certificate parsePemCertificate(String pem) {
+        try {
+            CertificateFactory factory = CertificateFactory.getInstance("X.509");
+            return (X509Certificate) factory.generateCertificate(
+                    new ByteArrayInputStream(pem.getBytes(StandardCharsets.UTF_8))
+            );
+        } catch (CertificateException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Failed to parse certificate.",
+                    e
+            );
+        }
+    }
+
+    private java.security.cert.Certificate[] buildCertificateChain(Certificate certificate) {
+        List<java.security.cert.Certificate> chain = new ArrayList<>();
+        Certificate current = certificate;
+
+        while (current != null) {
+            chain.add(parsePemCertificate(current.getCertificateData()));
+            current = current.getIssuer();
+        }
+
+        return chain.toArray(new java.security.cert.Certificate[0]);
     }
 }
