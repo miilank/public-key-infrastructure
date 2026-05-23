@@ -7,7 +7,7 @@ import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 @Component({
   selector: 'app-certificate-list',
   standalone: true,
-  imports: [CommonModule, HeaderComponent, ReactiveFormsModule, FormsModule],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule],
   templateUrl: './certificate-list.component.html'
 })
 export class CertificateListComponent implements OnInit {

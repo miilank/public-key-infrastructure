@@ -13,6 +13,15 @@ import com.ib.backend.service.EmailService;
 import com.ib.backend.service.JwtService;
 import com.ib.backend.service.RefreshTokenService;
 import com.ib.backend.utils.CryptoUtils;
+import dev.samstevens.totp.code.*;
+import dev.samstevens.totp.exceptions.QrGenerationException;
+import dev.samstevens.totp.qr.QrData;
+import dev.samstevens.totp.qr.QrGenerator;
+import dev.samstevens.totp.qr.ZxingPngQrGenerator;
+import dev.samstevens.totp.secret.DefaultSecretGenerator;
+import dev.samstevens.totp.secret.SecretGenerator;
+import dev.samstevens.totp.time.SystemTimeProvider;
+import dev.samstevens.totp.time.TimeProvider;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -199,6 +208,15 @@ public class AuthServiceImpl implements AuthService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
         }
 
+        // Ako je 2FA ukljucen, ne vracamo tokene odmah
+        if (user.isTwoFactorEnabled()) {
+            String pendingToken = UUID.randomUUID().toString();
+            user.setPendingTwoFactorToken(pendingToken);
+            user.setPendingTwoFactorTokenExpiresAt(LocalDateTime.now().plusMinutes(5));
+            userRepository.save(user);
+            return new LoginResponseDTO(pendingToken);
+        }
+
         String accessToken = jwtService.generateToken(user);
         String refreshToken = refreshTokenService.createOrReplace(user).getToken();
         return new LoginResponseDTO(accessToken, refreshToken, user.getRole().name());
@@ -270,5 +288,126 @@ public class AuthServiceImpl implements AuthService {
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setPasswordChallengeSolution(null);
         userRepository.save(user);
+    }
+
+    @Override
+    public TwoFactorSetupResponseDTO setupTwoFactor(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        if (user.isTwoFactorEnabled()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "2FA is already enabled");
+        }
+
+        SecretGenerator secretGenerator = new DefaultSecretGenerator();
+        String secret = secretGenerator.generate();
+        user.setTotpSecret(secret);
+        userRepository.save(user);
+
+        QrData qrData = new QrData.Builder()
+                .label(user.getEmail())
+                .secret(secret)
+                .issuer("PKI App")
+                .algorithm(HashingAlgorithm.SHA1)
+                .digits(6)
+                .period(30)
+                .build();
+
+        try {
+            QrGenerator qrGenerator = new ZxingPngQrGenerator();
+            byte[] imageData = qrGenerator.generate(qrData);
+            String mimeType = qrGenerator.getImageMimeType();
+            String qrCodeUrl = "data:" + mimeType + ";base64," + Base64.getEncoder().encodeToString(imageData);
+            return new TwoFactorSetupResponseDTO(secret, qrCodeUrl);
+        } catch (QrGenerationException e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to generate QR code");
+        }
+    }
+
+    @Override
+    public void enableTwoFactor(String email, String totpCode) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        if (user.getTotpSecret() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "2FA setup not initiated");
+        }
+
+        if (!verifyTotpCode(user, totpCode)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid TOTP code");
+        }
+
+        user.setTwoFactorEnabled(true);
+        userRepository.save(user);
+    }
+
+    @Override
+    public void disableTwoFactor(String email, String totpCode) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        if (!user.isTwoFactorEnabled()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "2FA is not enabled");
+        }
+
+        if (!verifyTotpCode(user, totpCode)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid TOTP code");
+        }
+
+        user.setTwoFactorEnabled(false);
+        user.setTotpSecret(null);
+        userRepository.save(user);
+    }
+
+    @Override
+    public LoginResponseDTO verifyTwoFactor(TwoFactorVerifyDTO request) {
+        User user = userRepository.findByPendingTwoFactorToken(request.getPendingToken())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid or expired token"));
+
+        if (user.getPendingTwoFactorTokenExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token expired, please login again");
+        }
+
+        if (!verifyTotpCode(user, request.getTotpCode())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid TOTP code");
+        }
+
+        user.setPendingTwoFactorToken(null);
+        user.setPendingTwoFactorTokenExpiresAt(null);
+        userRepository.save(user);
+
+        String accessToken = jwtService.generateToken(user);
+        String refreshToken = refreshTokenService.createOrReplace(user).getToken();
+        return new LoginResponseDTO(accessToken, refreshToken, user.getRole().name());
+    }
+
+//    private boolean verifyTotpCode(String secret, String code) {
+//        try {
+//            CodeGenerator codeGenerator = new DefaultCodeGenerator();
+//            TimeProvider timeProvider = new SystemTimeProvider();
+//            CodeVerifier verifier = new DefaultCodeVerifier(codeGenerator, timeProvider);
+//            return verifier.isValidCode(secret, code);
+//        } catch (Exception e) {
+//            return false;
+//        }
+//    }
+
+    private boolean verifyTotpCode(User user, String code) {
+        try {
+            if (code.equals(user.getLastUsedTotpCode())) {
+                return false;
+            }
+            CodeGenerator codeGenerator = new DefaultCodeGenerator();
+            TimeProvider timeProvider = new SystemTimeProvider();
+            CodeVerifier verifier = new DefaultCodeVerifier(codeGenerator, timeProvider);
+            boolean valid = verifier.isValidCode(user.getTotpSecret(), code);
+            if (valid) {
+                user.setLastUsedTotpCode(code);
+                userRepository.save(user);
+            }
+            return valid;
+        } catch (Exception e) {
+            return false;
+        }
     }
 }

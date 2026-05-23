@@ -93,6 +93,31 @@ public class AuthController {
         authService.logout(request.getRefreshToken());
         return ResponseEntity.ok().build();
     }
+
+    @PostMapping("/2fa/setup")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<TwoFactorSetupResponseDTO> setupTwoFactor(Authentication auth) {
+        return ResponseEntity.ok(authService.setupTwoFactor(auth.getName()));
+    }
+
+    @PostMapping("/2fa/enable")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> enableTwoFactor(Authentication auth, @RequestBody TwoFactorEnableDTO request) {
+        authService.enableTwoFactor(auth.getName(), request.getTotpCode());
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/2fa/disable")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> disableTwoFactor(Authentication auth, @RequestBody TwoFactorEnableDTO request) {
+        authService.disableTwoFactor(auth.getName(), request.getTotpCode());
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/2fa/verify")
+    public ResponseEntity<LoginResponseDTO> verifyTwoFactor(@RequestBody TwoFactorVerifyDTO request) {
+        return ResponseEntity.ok(authService.verifyTwoFactor(request));
+    }
 }
 
 

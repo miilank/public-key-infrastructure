@@ -1,4 +1,4 @@
-<div class="min-h-screen bg-app-dark">
+<div class="h-screen bg-app-dark flex flex-col">
   <app-header [showAuthButtons]="false"></app-header>
 
   <div class="flex h-full">
@@ -6,7 +6,7 @@
       <app-registered-sidebar></app-registered-sidebar>
     </aside>
 
-    <main class="flex-1 bg-white overflow-auto">
+    <main class="flex-1 bg-app-dark overflow-auto h-full">
       <router-outlet></router-outlet>
     </main>
   </div>

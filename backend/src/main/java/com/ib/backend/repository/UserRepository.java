@@ -15,4 +15,6 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     boolean existsByEmail(String email);
 
     Optional<User> findByActivationToken(String token);
+
+    Optional<User> findByPendingTwoFactorToken(String token);
 }

@@ -1,0 +1,87 @@
+<div class="flex items-center justify-center h-full p-8 bg-linear-to-b from-app-accent to-[#f7f7f7]">
+  <div class="w-full max-w-lg bg-[#181818] rounded-md px-8 py-10 shadow-xl">
+    <h2 class="text-white text-xl font-semibold mb-8">Two-Factor Authentication</h2>
+
+    <!-- 2FA sekcija -->
+    <div class="border border-gray-700 rounded-lg p-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-white font-medium">Two-Factor Authentication</h3>
+          <p class="text-gray-400 text-sm mt-1">
+            @if (twoFactorEnabled) { <span class="text-green-400">Enabled</span> }
+            @else { <span class="text-gray-400">Disabled</span> }
+          </p>
+        </div>
+        @if (twoFactorEnabled) {
+          <button (click)="openDisableModal()"
+                  class="bg-red-600 text-white text-sm px-4 py-2 rounded-lg hover:bg-red-700 transition-colors">
+            Disable
+          </button>
+        } @else {
+          <button (click)="startSetup2fa()"
+                  class="bg-app-accent text-black text-sm px-4 py-2 rounded-lg hover:bg-app-accent-dark transition-colors">
+            Enable
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (successMessage) {
+      <p class="mt-4 text-green-400 text-sm">{{ successMessage }}</p>
+    }
+  </div>
+
+  <!-- Setup modal -->
+  @if (showSetupModal) {
+    <div class="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
+      <div class="bg-[#181818] rounded-md p-8 w-full max-w-md shadow-2xl">
+        <h3 class="text-white text-lg font-semibold mb-4">Set up Authenticator</h3>
+        <p class="text-gray-400 text-sm mb-4">Scan this QR code with Google or Microsoft Authenticator, then enter the 6-digit code to confirm.</p>
+        @if (qrCodeUrl) {
+          <img [src]="qrCodeUrl" alt="QR Code" class="mx-auto mb-4 rounded"/>
+        }
+        <p class="text-gray-500 text-xs text-center mb-4">Or enter manually: <span class="text-gray-300 font-mono">{{ setupSecret }}</span></p>
+        <input type="text" [(ngModel)]="setupTotpCode" maxlength="6" placeholder="000000"
+               class="input-base w-full text-center tracking-widest text-lg mb-4"/>
+        @if (errorMessage) {
+          <p class="text-red-400 text-sm mb-4">{{ errorMessage }}</p>
+        }
+        <div class="flex gap-3">
+          <button (click)="confirmEnable2fa()"
+                  class="flex-1 bg-app-accent text-black py-2 rounded-lg hover:bg-app-accent-dark transition-colors">
+            Confirm
+          </button>
+          <button (click)="showSetupModal = false; setupTotpCode = ''; errorMessage = null"
+                  class="flex-1 border border-gray-600 text-gray-400 py-2 rounded-lg hover:border-gray-400 transition-colors">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Disable modal -->
+  @if (showDisableModal) {
+    <div class="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
+      <div class="bg-[#181818] rounded-md p-8 w-full max-w-md shadow-2xl">
+        <h3 class="text-white text-lg font-semibold mb-4">Disable Two-Factor Authentication</h3>
+        <p class="text-gray-400 text-sm mb-4">Enter your current authenticator code to disable 2FA.</p>
+        <input type="text" [(ngModel)]="disableTotpCode" maxlength="6" placeholder="000000"
+               class="input-base w-full text-center tracking-widest text-lg mb-4"/>
+        @if (errorMessage) {
+          <p class="text-red-400 text-sm mb-4">{{ errorMessage }}</p>
+        }
+        <div class="flex gap-3">
+          <button (click)="confirmDisable2fa()"
+                  class="flex-1 bg-red-600 text-white py-2 rounded-lg hover:bg-red-700 transition-colors">
+            Disable
+          </button>
+          <button (click)="showDisableModal = false; disableTotpCode = ''; errorMessage = null"
+                  class="flex-1 border border-gray-600 text-gray-400 py-2 rounded-lg hover:border-gray-400 transition-colors">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -17,6 +17,7 @@ public class UserProfileDTO {
     private String lastName;
     private UserRole role;
     private String organization;
+    private boolean twoFactorEnabled;
 
     public UserProfileDTO(User user) {
         id = user.getId();
@@ -25,5 +26,6 @@ public class UserProfileDTO {
         lastName = user.getLastName();
         role = user.getRole();
         organization = user.getOrganization();
+        twoFactorEnabled = user.isTwoFactorEnabled();
     }
 }
