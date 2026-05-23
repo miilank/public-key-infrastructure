@@ -16,10 +16,8 @@ export class RegisteredSidebar {
 
   ngOnInit() {
     this.items = [
-      { label: 'All Certificates', route: '/admin/all-certificates' },
-      { label: 'Register CA', route: '/admin/register-ca' },
-      { label: 'Create Organization', route: '/admin/create-organization' },
-      { label: 'Create Certificate', route: '/admin/create-certificate' },
+      { label: 'My Certificates', route: '/user/my-certificates' },
+      { label: '2FA', route: '/user/2fa' },
     ];
   }
   isActive(route: string | UrlTree) {

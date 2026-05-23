@@ -23,4 +23,9 @@ public interface AuthService {
     void changePassword(ChangePasswordDTO request);
     RefreshTokenResponseDTO refreshToken(RefreshTokenRequestDTO request);
     void logout(String token);
+
+    TwoFactorSetupResponseDTO setupTwoFactor(String email);
+    LoginResponseDTO verifyTwoFactor(TwoFactorVerifyDTO request);
+    void enableTwoFactor(String email, String totpCode);
+    void disableTwoFactor(String email, String totpCode);
 }

@@ -18,6 +18,9 @@ export interface LoginRequestDto {
 export class LoginComponent {
   email = '';
   password = '';
+  totpCode = '';
+  pendingToken: string | null = null;
+  showTotpStep = false;
 
   loginError: string | null = null;
   isSubmitting = false;
@@ -29,26 +32,27 @@ export class LoginComponent {
   constructor(public authService: AuthService) {}
 
   onSubmit() {
+    if (this.showTotpStep) {
+      this.verifyTotp();
+    } else {
+      this.doLogin();
+    }
+  }
+
+  private doLogin() {
     this.isSubmitting = true;
     this.loginError = null;
 
-    const req: LoginRequestDto = {
-      email: this.email,
-      password: this.password
-    };
-
-    this.authService.login(req).subscribe({
-      next: () => {
+    this.authService.login({ email: this.email, password: this.password }).subscribe({
+      next: (response) => {
         this.isSubmitting = false;
-        this.cdr.detectChanges();
-        const role = this.authService.getRole();
-        if (role === 'ADMIN') {
-          this.router.navigate(['/admin/all-certificates']);
-        } else if (role === 'CA') {
-          this.router.navigate(['/ca/create-certificate']);
-        } else {
-          this.router.navigate(['/my-certificates']);
+        if (response.requiresTwoFactor) {
+          this.pendingToken = response.pendingToken;
+          this.showTotpStep = true;
+          this.cdr.detectChanges();
+          return;
         }
+        this.navigateByRole();
       },
       error: (err) => {
         this.isSubmitting = false;
@@ -60,26 +64,44 @@ export class LoginComponent {
     });
   }
 
-  changePassword() {
-      this.isFetchingChallenge = true;
-      this.loginError = null;
+  private verifyTotp() {
+    this.isSubmitting = true;
+    this.loginError = null;
 
-      this.authService.getPasswordChallenge(this.email).subscribe({
-        next: (response) => {
-          this.isFetchingChallenge = false;
-          this.cdr.detectChanges();
-          sessionStorage.setItem('passwordResetChallenge', response.challenge);   
-          this.router.navigate(['/change-password'], {
-            queryParams: { email : this.email }
-          });
-        },
-        error: (err) => {
-            this.isFetchingChallenge = false;
-            this.loginError = err.status === 403
-              ? 'Account not activated. Please check your email.'
-              : err.error?.message || 'Failed to fetch verification challenge. Please try again later.';
-            this.cdr.detectChanges();
-          }
-        });
-    }
+    this.authService.verify2fa(this.pendingToken!, this.totpCode).subscribe({
+      next: () => {
+        this.isSubmitting = false;
+        this.navigateByRole();
+      },
+      error: (err) => {
+        this.isSubmitting = false;
+        this.loginError = err.error?.message || 'Invalid authentication code.';
+        this.cdr.detectChanges();
+      }
+    });
   }
+
+  private navigateByRole() {
+    const role = this.authService.getRole();
+    if (role === 'ADMIN') this.router.navigate(['/admin/all-certificates']);
+    else if (role === 'CA') this.router.navigate(['/ca/create-certificate']);
+    else this.router.navigate(['/user/my-certificates']);
+  }
+
+  changePassword() {
+    this.isFetchingChallenge = true;
+    this.loginError = null;
+    this.authService.getPasswordChallenge(this.email).subscribe({
+      next: (response) => {
+        this.isFetchingChallenge = false;
+        sessionStorage.setItem('passwordResetChallenge', response.challenge);
+        this.router.navigate(['/change-password'], { queryParams: { email: this.email } });
+      },
+      error: (err) => {
+        this.isFetchingChallenge = false;
+        this.loginError = err.error?.message || 'Failed to fetch verification challenge.';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+}

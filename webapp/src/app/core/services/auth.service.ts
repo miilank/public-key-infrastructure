@@ -14,6 +14,13 @@ export interface LoginResponseDto {
   accessToken: string;
   refreshToken: string;
   userRole: string;
+  requiresTwoFactor: boolean;
+  pendingToken: string;
+}
+
+export interface TwoFactorSetupResponse {
+  secret: string;
+  qrCodeUrl: string;
 }
 
 export interface UserProfileDTO {
@@ -23,6 +30,7 @@ export interface UserProfileDTO {
   lastName: string;
   role: string;
   organization: string;
+  twoFactorEnabled: boolean;
 }
 
 @Injectable({
@@ -131,6 +139,31 @@ export class AuthService {
         localStorage.removeItem(this.tokenKey);
         localStorage.removeItem(this.refreshTokenKey);
         localStorage.removeItem(this.roleKey);
+      })
+    );
+  }
+
+  public setup2fa(): Observable<TwoFactorSetupResponse> {
+    return this.http.post<TwoFactorSetupResponse>(`${this.config.baseUrl}/auth/2fa/setup`, {});
+  }
+
+  public enable2fa(totpCode: string): Observable<void> {
+    return this.http.post<void>(`${this.config.baseUrl}/auth/2fa/enable`, { totpCode });
+  }
+
+  public disable2fa(totpCode: string): Observable<void> {
+    return this.http.post<void>(`${this.config.baseUrl}/auth/2fa/disable`, { totpCode });
+  }
+
+  public verify2fa(pendingToken: string, totpCode: string): Observable<LoginResponseDto> {
+    return this.http.post<LoginResponseDto>(`${this.config.baseUrl}/auth/2fa/verify`, { pendingToken, totpCode }).pipe(
+      tap(response => {
+        this.accessToken = response.accessToken;
+        this.refreshToken = response.refreshToken;
+        this.userRole = response.userRole;
+        localStorage.setItem(this.tokenKey, response.accessToken);
+        localStorage.setItem(this.refreshTokenKey, response.refreshToken);
+        localStorage.setItem(this.roleKey, response.userRole);
       })
     );
   }

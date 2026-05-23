@@ -13,6 +13,8 @@ import {CaCertificateCreationComponent} from './features/ca/ca-certificate-creat
 import {AdminLayout} from './features/admin/admin-layout/admin-layout/admin-layout';
 import {CaLayout} from './features/ca/ca-layout/ca-layout';
 import { ResetPasswordComponent } from './features/shared/reset-password/reset-password';
+import {TwoFaComponent} from './features/shared/two-fa/two-fa';
+import {RegisteredLayout} from './features/registered/registered-layout/registered-layout';
 
 
 export const routes: Routes = [
@@ -21,15 +23,24 @@ export const routes: Routes = [
     { path: 'activate', component: UserActivationComponent},
     { path: 'activate-ca', component: CAActivationComponent},
     { path: 'sign-in', component: LoginComponent },
-    { path: 'my-certificates', component: CertificateListComponent },
     { path: 'admin', component:AdminLayout, children: [
-      { path: 'register-ca', component: CaRegistrationComponent },
-      { path: 'create-organization', component: CreateOrganizationComponent},
-      { path: 'create-certificate', component: AdminCertificateCreationComponent},
-      { path: 'all-certificates', component: AllCertificatesComponent}
-      ]},
+        { path: 'register-ca', component: CaRegistrationComponent },
+        { path: 'create-organization', component: CreateOrganizationComponent},
+        { path: 'create-certificate', component: AdminCertificateCreationComponent},
+        { path: 'all-certificates', component: AllCertificatesComponent}
+      ]
+    },
     { path: 'ca', component: CaLayout, children: [
-      { path: 'org-certificates', component: CaCertificateListComponent },
+        { path: 'org-certificates', component: CaCertificateListComponent },
         { path: 'create-certificate', component: CaCertificateCreationComponent},
-      ]}
+      ]
+    },
+    {
+      path: 'user', component: RegisteredLayout, children: [
+        { path: 'my-certificates', component: CertificateListComponent },
+        { path: '2fa', component: TwoFaComponent },
+      ]
+    },
+    { path: '', redirectTo: 'sign-in', pathMatch: 'full' },
+    { path: '**', redirectTo: 'sign-in' }
 ];

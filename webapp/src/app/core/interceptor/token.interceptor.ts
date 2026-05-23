@@ -31,7 +31,8 @@ export class TokenInterceptor implements HttpInterceptor {
         if (error instanceof HttpErrorResponse &&
           ((error.status === 401 || error.status === 403) &&
           !request.url.includes('/auth/login') &&
-          !request.url.includes('/auth/refresh')
+          !request.url.includes('/auth/refresh') &&
+          !request.url.includes('/2fa')
         )) {
           return this.handle401Error(request, next);
         }
