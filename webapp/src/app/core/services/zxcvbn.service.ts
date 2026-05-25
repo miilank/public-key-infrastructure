@@ -30,7 +30,7 @@ function configureZxcvbn(): void {
 
 @Injectable({ providedIn: 'root' })
 export class ZxcvbnService {
-  readonly minPasswordLength = 15;
+  readonly minPasswordLength = 8;
   readonly maxPasswordLength = 128;
   readonly commonPasswordMaxGuesses = 1000000;
 

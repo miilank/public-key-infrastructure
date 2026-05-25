@@ -8,10 +8,7 @@ import com.ib.backend.model.User;
 import com.ib.backend.model.enums.UserRole;
 import com.ib.backend.repository.OrganizationRepository;
 import com.ib.backend.repository.UserRepository;
-import com.ib.backend.service.AuthService;
-import com.ib.backend.service.EmailService;
-import com.ib.backend.service.JwtService;
-import com.ib.backend.service.RefreshTokenService;
+import com.ib.backend.service.*;
 import com.ib.backend.utils.CryptoUtils;
 import dev.samstevens.totp.code.*;
 import dev.samstevens.totp.exceptions.QrGenerationException;
@@ -47,6 +44,7 @@ public class AuthServiceImpl implements AuthService {
     private final OrganizationRepository organizationRepository;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
+    private final PasswordStrengthService passwordStrengthService;
 
     @Override
     @Transactional
@@ -60,6 +58,7 @@ public class AuthServiceImpl implements AuthService {
         if (userRepository.existsByEmail(email)) {
             throw new IllegalArgumentException("User with this email already exists.");
         }
+        passwordStrengthService.validatePassword(request.getPassword());
 
         User user = new User();
         user.setEmail(email);
@@ -183,6 +182,8 @@ public class AuthServiceImpl implements AuthService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Key verification challenge failed");
         }
 
+        passwordStrengthService.validatePassword(request.getPassword());
+
         user.setActivated(true);
         user.setActivationToken(null);
         user.setActivationTokenExpiresAt(null);
@@ -284,6 +285,8 @@ public class AuthServiceImpl implements AuthService {
                 !passwordEncoder.matches(request.getSolution(), user.getPasswordChallengeSolution())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Invalid password change request.");
         }
+
+        passwordStrengthService.validatePassword(request.getPassword());
 
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setPasswordChallengeSolution(null);

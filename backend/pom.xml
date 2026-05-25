@@ -150,6 +150,12 @@
             <artifactId>totp</artifactId>
             <version>1.7.1</version>
         </dependency>
+		<!-- Source: https://mvnrepository.com/artifact/com.nulab-inc/zxcvbn -->
+		<dependency>
+			<groupId>com.nulab-inc</groupId>
+			<artifactId>zxcvbn</artifactId>
+			<version>1.9.0</version>
+		</dependency>
     </dependencies>
 
 	<build>
