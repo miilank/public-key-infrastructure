@@ -10,20 +10,49 @@
             <div class="flex flex-col gap-2">
             <label class="text-white font-normal font-poppins">Password</label>
             <input
-                type="password"
-                name="password"
-                [(ngModel)]="password"
-                #passwordCtrl="ngModel"
-                required
-                minlength="6"
-                class="input-base w-full"
-                placeholder="Password"
+            type="password"
+            (input)="onPasswordChanged($event.target.value)"
+            (blur)="passwordTouched = true"
+            class="input-base w-full"
+            placeholder="Password"
             />
-            @if (passwordCtrl.invalid && (passwordCtrl.dirty || passwordCtrl.touched)) {
-                <p class="text-red-400 text-xs">
-                @if (passwordCtrl.errors?.['required']) { <span>Password is required.</span> }
-                @if (passwordCtrl.errors?.['minlength']) { <span>Password must be at least 8 characters.</span> }
-                </p>
+            @if (passwordDirty || passwordTouched) {
+                @if (!zxcvbn.currentPassword()) {
+                    <p class="text-red-400 text-xs">Password is required.</p>
+                }
+            }
+            @if (zxcvbn.currentPassword()) {
+                <div class="space-y-1 text-xs">
+                    @if (zxcvbn.isChecking()) {
+                        <p class="text-gray-300">Checking password strength...</p>
+                    }
+
+                    @if (zxcvbn.strengthLabel()) {
+                        <p
+                            [class.text-red-400]="zxcvbn.strength() === 'weak'"
+                            [class.text-yellow-300]="zxcvbn.strength() === 'medium'"
+                            [class.text-green-400]="zxcvbn.strength() === 'strong'"
+                        >
+                            Password strength: {{ zxcvbn.strengthLabel() }}
+                        </p>
+                    }
+
+                    @if (zxcvbn.validationError()) {
+                        <p class="text-red-400">{{ zxcvbn.validationError() }}</p>
+                    }
+
+                    @if (zxcvbn.hint() && !zxcvbn.validationError() ) {
+                        <p class="text-gray-300">{{ zxcvbn.hint() }}</p>
+                    }
+
+                    @if (zxcvbn.suggestions().length) {
+                        <ul class="list-disc pl-5 text-gray-300 space-y-0.5">
+                            @for (suggestion of zxcvbn.suggestions(); track suggestion) {
+                                <li>{{ suggestion }}</li>
+                            }
+                        </ul>
+                    }
+                </div>
             }
             </div>
 
@@ -47,26 +76,68 @@
             </div>
         </div>
 
+          <!-- Key upload -->
           <div class="flex flex-col gap-2">
-            <label class="text-sm text-gray-700">Verify your public key</label>
-            <textarea
-              type="privateKey"
-              name="privateKey"
-              [(ngModel)]="privateKey"
-              #privateKeyCtrl = "ngModel"
-              required
-              class="input-base"
-              placeholder="Enter your private key in Base64 encoded PKCS#8 format."
-            ></textarea>
-            @if (privateKeyCtrl.invalid && (privateKeyCtrl.dirty || privateKeyCtrl.touched)) {
-                <p class="text-red-400 text-xs">
-                @if (privateKeyCtrl.errors?.['required']) { <span>Please input your private key.</span> }
-                </p>
-            }
+            <label class="text-sm font-medium text-gray-700 font-poppins">
+              Private Key File
+            </label>
+
+            <label
+              class="flex flex-col items-center justify-center w-full rounded-lg border-2 border-dashed bg-gray-50 py-6 px-4 cursor-pointer transition-colors
+                    hover:border-black hover:bg-gray-100"
+              [class.border-black]="privateKeyBase64()"
+              [class.border-gray-300]="!privateKeyBase64()"
+              [class.bg-app-accent]="false"
+            >
+              <svg
+                class="w-8 h-8 mb-2 transition-colors"
+                [class.text-black]="privateKeyBase64()"
+                [class.text-gray-400]="!privateKeyBase64()"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                />
+              </svg>
+
+              @if (privateKeyBase64()) {
+                <span class="text-black text-sm font-medium">
+                  {{ privateKeyFileName() }}
+                </span>
+                <span class="text-gray-500 text-xs mt-1">
+                  Click to replace
+                </span>
+              } @else {
+                <span class="text-gray-600 text-sm">
+                  Click to upload
+                  <span class="font-medium text-gray-900">.pem</span>
+                  or
+                  <span class="font-medium text-gray-900">.key</span>
+                  file
+                </span>
+                <span class="text-gray-400 text-xs mt-1">
+                  PKCS#8 private key
+                </span>
+              }
+
+              <input
+                type="file"
+                accept=".pem,.key,.txt"
+                class="hidden"
+                (change)="onPrivateFileSelected($event)"
+              />
+            </label>
           </div>
+          
           <div class="flex gap-3 justify-end pt-2">
             <button
               type="submit"
+              [disabled]="zxcvbn.currentPassword() !== confirmPassword || !zxcvbn.isAcceptable()"
               class="h-10 px-4 rounded-md border-2 border-neutral-200 bg-app-accent text-sm text-neutral-900 hover:bg-app-accent-dark hover:text-app-accent cursor-pointer transition">
               Verify
             </button>

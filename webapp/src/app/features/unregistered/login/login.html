@@ -1,4 +1,4 @@
-<div class="min-h-screen flex flex-col bg-linear-to-b from-[#FDFBD4] to-[#f7f7f7] font-poppins">
+<div class="min-h-screen flex flex-col bg-linear-to-b from-app-accent to-[#f7f7f7] font-poppins">
   <!-- Header -->
   <app-header [showAuthButtons]="true"></app-header>
 
@@ -47,7 +47,37 @@
               @if (passwordCtrl.errors?.['minlength']) { <span>Password must be at least 6 characters.</span> }
             </p>
           }
+          <p class="text-xs text-gray-400 font-poppins">
+            <button
+              type="button"
+              class="text-app-accent hover:text-app-accent-dark transition-colors"
+              (click)="changePassword()"
+            >
+              Forgot your password?
+            </button>
+          </p>
         </div>
+
+        @if (showTotpStep) {
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">Authentication Code</label>
+            <p class="text-xs text-gray-400">Enter the 6-digit code from your Authenticator app.</p>
+            <input
+              type="text"
+              name="totpCode"
+              [(ngModel)]="totpCode"
+              #totpCtrl="ngModel"
+              required
+              maxlength="6"
+              pattern="[0-9]{6}"
+              class="input-base w-full tracking-widest text-center text-lg"
+              placeholder="000000"
+            />
+            @if (totpCtrl.invalid && (totpCtrl.dirty || totpCtrl.touched)) {
+              <p class="text-red-400 text-xs">Please enter a valid 6-digit code.</p>
+            }
+          </div>
+        }
 
         <!-- Sign In button -->
         <div class="pt-4">
@@ -58,6 +88,8 @@
           >
             @if (isSubmitting) {
               <span>Signing in...</span>
+            } @else if (isFetchingChallenge) {
+              <span> Changing password... </span>
             } @else {
               <span>Sign In</span>
             }
@@ -69,7 +101,6 @@
           Don't have an account?
           <a routerLink="/register" class="text-app-accent hover:text-app-accent-dark transition-colors">Register</a>
         </p>
-
       </form>
     </div>
 
@@ -91,6 +122,5 @@
         </div>
       </div>
     }
-
   </main>
 </div>

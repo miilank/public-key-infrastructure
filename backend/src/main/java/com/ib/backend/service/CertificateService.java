@@ -4,10 +4,9 @@ import com.ib.backend.dto.certificate.AvailableIssuerDTO;
 import com.ib.backend.dto.certificate.CertificateCreationDTO;
 import com.ib.backend.dto.certificate.CertificateDTO;
 import com.ib.backend.model.Certificate;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 
-import java.security.NoSuchAlgorithmException;
-import java.security.PrivateKey;
 import java.util.List;
 
 public interface CertificateService {
@@ -21,4 +20,8 @@ public interface CertificateService {
     List<CertificateDTO> getOrganizationCertificates(String email);
 
     List<AvailableIssuerDTO> getAvailableCaIssuers(Authentication auth);
+
+    ResponseEntity<byte[]> downloadCertificate(Long id, String format, Authentication auth);
+
+    ResponseEntity<byte[]> downloadKeystore(Long id, String password, Authentication auth);
 }

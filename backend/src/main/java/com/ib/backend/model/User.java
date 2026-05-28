@@ -53,5 +53,22 @@ public class User {
     @Column
     private LocalDateTime activationTokenExpiresAt;
 
+    @Column
+    private String passwordChallengeSolution;
+
+    @Column
+    private String totpSecret;
+
+    @Column(nullable = false)
+    private boolean twoFactorEnabled = false;
+
+    @Column
+    private String pendingTwoFactorToken;
+
+    @Column
+    private LocalDateTime pendingTwoFactorTokenExpiresAt;
+
+    @Column
+    private String lastUsedTotpCode;
 }
 

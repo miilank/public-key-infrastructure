@@ -27,7 +27,7 @@ public class CertificateCreationDTO {
     private LocalDateTime validTo;
 
     private CertificateType type;
-    private Long issuerCertificateId;
+    private String issuerCertificateSerialNum;
 
     private String subjectPublicKeyBase64;
     private String subjectPrivateKeyBase64; // For root and CA

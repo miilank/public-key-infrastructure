@@ -16,10 +16,8 @@ export class RegisteredSidebar {
 
   ngOnInit() {
     this.items = [
-      { label: 'All Certificates', route: '/admin/all-certificates' },
-      { label: 'Register CA', route: '/admin/register-ca' },
-      { label: 'Create Organization', route: '/admin/create-organization' },
-      { label: 'Create Certificate', route: '/admin/create-certificate' },
+      { label: 'My Certificates', route: '/user/my-certificates' },
+      { label: '2FA', route: '/user/2fa' },
     ];
   }
   isActive(route: string | UrlTree) {
@@ -32,7 +30,9 @@ export class RegisteredSidebar {
     return route === currentUrl;
   }
   signOut() : void {
-    this.authService.logout();
-    this.router.navigateByUrl('/sign-in').catch(console.error);
+    this.authService.logout().subscribe({
+      next: () => this.router.navigate(['/sign-in']),
+      error: () => this.router.navigate(['/sign-in'])
+    });
   }
 }

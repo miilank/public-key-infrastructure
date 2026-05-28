@@ -29,7 +29,7 @@ export interface CertificateCreationDTO {
   validTo: string;
   // Type & hierarchy
   type: CertificateType;
-  issuerCertificateId: number | null;
+  issuerCertificateSerialNum: string | null;
   // Keys
   subjectPrivateKeyBase64: string;
   subjectPublicKeyBase64: string;
@@ -60,7 +60,7 @@ export class AdminCertificateCreationComponent {
   validTo = '';
   // Type & hierarchy
   type: CertificateType = 'END_ENTITY';
-  issuerCertificateId: number | null = null;
+  issuerCertificateSerialNum: string | null = null;
   // Keys
   subjectPublicKeyBase64 = '';
   subjectPrivateKeyBase64 = '';
@@ -165,6 +165,9 @@ export class AdminCertificateCreationComponent {
 
   onSubmit() {
     this.isSubmitting = true;
+    console.log(this.issuerCertificateSerialNum);
+    
+    let issuerSerial : string | null = this.issuerCertificateSerialNum ? this.issuerCertificateSerialNum.toUpperCase().replaceAll(":", "").trim() : null;
 
     const req: CertificateCreationDTO = {
       commonName: this.commonName,
@@ -179,7 +182,7 @@ export class AdminCertificateCreationComponent {
       validFrom: this.validFrom,
       validTo: this.validTo,
       type: this.type,
-      issuerCertificateId: this.issuerCertificateId,
+      issuerCertificateSerialNum: issuerSerial,
       subjectPrivateKeyBase64: this.subjectPrivateKeyBase64,
       subjectPublicKeyBase64: this.subjectPublicKeyBase64,
       subjectAlternativeNames: this.sans.filter(s => s.value.trim().length > 0),

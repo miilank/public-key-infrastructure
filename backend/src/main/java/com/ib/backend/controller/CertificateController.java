@@ -26,6 +26,7 @@ public class CertificateController {
     }
 
     @GetMapping("/my")
+    @PreAuthorize("hasRole('USER')")
     public ResponseEntity<List<CertificateDTO>> getMyCertificates(
             @AuthenticationPrincipal String email) {
         return ResponseEntity.ok(
@@ -34,6 +35,7 @@ public class CertificateController {
     }
 
     @GetMapping("/all")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<CertificateDTO>> getAllCertificates() {
         return ResponseEntity.ok(
                 certificateService.getAllCertificates()
@@ -49,6 +51,7 @@ public class CertificateController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN','CA')")
     public ResponseEntity<Void> createCertificate(@RequestBody CertificateCreationDTO request, Authentication auth) {
         try {
             certificateService.createCertificate(request, auth);
@@ -62,7 +65,20 @@ public class CertificateController {
     }
 
     @GetMapping("/available-ca-issuers")
+    @PreAuthorize("hasAnyRole('ADMIN','CA')")
     public ResponseEntity<List<AvailableIssuerDTO>> getAvailableCaIssuers(Authentication auth) {
         return ResponseEntity.ok(certificateService.getAvailableCaIssuers(auth));
+    }
+
+    @GetMapping("/{id}/download")
+    @PreAuthorize("hasAnyRole('ADMIN','CA','USER')")
+    public ResponseEntity<byte[]> downloadCertificate(@PathVariable Long id, @RequestParam(defaultValue = "pem") String format, Authentication auth) {
+        return certificateService.downloadCertificate(id, format, auth);
+    }
+
+    @GetMapping("/{id}/download-keystore")
+    @PreAuthorize("hasAnyRole('ADMIN','CA','USER')")
+    public ResponseEntity<byte[]> downloadKeystore(@PathVariable Long id, @RequestParam String password, Authentication auth) {
+        return certificateService.downloadKeystore(id, password, auth);
     }
 }

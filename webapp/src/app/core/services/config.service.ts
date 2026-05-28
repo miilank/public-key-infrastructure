@@ -9,6 +9,8 @@ export class ConfigService {
   public loginUrl = this.baseUrl + '/auth/login';
   public registerUrl = this.baseUrl + '/auth/register';
   public challengeUrl = this.baseUrl + '/auth/challenge';
+  public passwordChallengeUrl = this.baseUrl + '/auth/password-challenge';
+  public changePasswordUrl = this.baseUrl + '/auth/change-password';
   public activateUrl = this.baseUrl + "/auth/activate";
 
   public registerCAUrl = this.baseUrl + '/auth/register-ca';

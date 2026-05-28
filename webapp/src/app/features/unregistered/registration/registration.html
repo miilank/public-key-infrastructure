@@ -96,24 +96,30 @@
             </div>
         </div>
 
-        <!-- Publick ey -->
         <div class="flex flex-col gap-2">
-        <label class="text-white font-normal font-poppins">Public key (Base64)</label>
-        <textarea
-            rows="4"
-            name="publicKey"
-            [(ngModel)]="publicKey"
-            #publicKeyCtrl="ngModel"
-            required
-            class="input-base w-full resize-y"
-            placeholder="Public key"
-        ></textarea>
-        @if (publicKeyCtrl.invalid && (publicKeyCtrl.dirty || publicKeyCtrl.touched)) {
-            <p class="text-red-400 text-xs">
-            @if (publicKeyCtrl.errors?.['required']) { <span>Public key is required.</span> }
-            </p>
-        }
+          <label class="text-white font-normal font-poppins">Public Key File</label>
+          <label
+            class="flex flex-col items-center justify-center w-full border-2 border-dashed border-gray-500 rounded-lg py-6 px-4 cursor-pointer hover:border-app-accent transition-colors"
+            [class.border-app-accent]="publicKeyBase64()"
+          >
+            <svg class="w-8 h-8 mb-2" [class.text-app-accent]="publicKeyBase64()" [class.text-gray-400]="!publicKeyBase64()" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            @if (publicKeyBase64()) {
+              <span class="text-app-accent text-sm font-medium">{{ publicKeyFileName() }}</span>
+              <span class="text-gray-400 text-xs mt-1">Click to replace</span>
+            } @else {
+              <span class="text-gray-400 text-sm">Click to upload <span class="text-white">.pem</span> or <span class="text-white">.pub</span> file</span>
+            }
+            <input
+              type="file"
+              accept=".pem,.pub,.key,.txt"
+              class="hidden"
+              (change)="onPublicFileSelected($event)"
+            />
+          </label>
         </div>
+
 
         <!-- Row 3 -->
         <div class="grid grid-cols-2 gap-4">
@@ -121,20 +127,49 @@
             <div class="flex flex-col gap-2">
             <label class="text-white font-normal font-poppins">Password</label>
             <input
-                type="password"
-                name="password"
-                [(ngModel)]="password"
-                #passwordCtrl="ngModel"
-                required
-                minlength="6"
-                class="input-base w-full"
-                placeholder="Password"
+            type="password"
+            (input)="onPasswordChanged($event.target.value)"
+            (blur)="passwordTouched = true"
+            class="input-base w-full"
+            placeholder="Password"
             />
-            @if (passwordCtrl.invalid && (passwordCtrl.dirty || passwordCtrl.touched)) {
-                <p class="text-red-400 text-xs">
-                @if (passwordCtrl.errors?.['required']) { <span>Password is required.</span> }
-                @if (passwordCtrl.errors?.['minlength']) { <span>Password must be at least 8 characters.</span> }
-                </p>
+            @if (passwordDirty || passwordTouched) {
+                @if (!zxcvbn.currentPassword()) {
+                    <p class="text-red-400 text-xs">Password is required.</p>
+                }
+            }
+            @if (zxcvbn.currentPassword()) {
+                <div class="space-y-1 text-xs">
+                    @if (zxcvbn.isChecking()) {
+                        <p class="text-gray-300">Checking password strength...</p>
+                    }
+
+                    @if (zxcvbn.strengthLabel()) {
+                        <p
+                            [class.text-red-400]="zxcvbn.strength() === 'weak'"
+                            [class.text-yellow-300]="zxcvbn.strength() === 'medium'"
+                            [class.text-green-400]="zxcvbn.strength() === 'strong'"
+                        >
+                            Password strength: {{ zxcvbn.strengthLabel() }}
+                        </p>
+                    }
+
+                    @if (zxcvbn.validationError()) {
+                        <p class="text-red-400">{{ zxcvbn.validationError() }}</p>
+                    }
+
+                    @if (zxcvbn.hint() && !zxcvbn.validationError() ) {
+                        <p class="text-gray-300">{{ zxcvbn.hint() }}</p>
+                    }
+
+                    @if (zxcvbn.suggestions().length) {
+                        <ul class="list-disc pl-5 text-gray-300 space-y-0.5">
+                            @for (suggestion of zxcvbn.suggestions(); track suggestion) {
+                                <li>{{ suggestion }}</li>
+                            }
+                        </ul>
+                    }
+                </div>
             }
             </div>
 
@@ -152,8 +187,11 @@
             />
             @if (confirmCtrl.invalid && (confirmCtrl.dirty || confirmCtrl.touched)) {
                 <p class="text-red-400 text-xs">
-                @if (confirmCtrl.errors?.['required']) { <span>Confirm password is required.</span> }
+                @if (confirmCtrl.errors?.['required']) { <span>Please confirm your password.</span> }
                 </p>
+            }
+            @if (confirmPassword && zxcvbn.currentPassword() !== confirmPassword && (confirmCtrl.dirty || confirmCtrl.touched)) {
+                <p class="text-red-400 text-xs">Passwords do not match.</p>
             }
             </div>
         </div>
@@ -162,7 +200,7 @@
         <div class="pt-4">
             <button
             type="submit"
-            [disabled]="registerForm.invalid || password !== confirmPassword || isSubmitting"
+            [disabled]="registerForm.invalid || zxcvbn.currentPassword() !== confirmPassword || isSubmitting || !zxcvbn.isAcceptable()"
             class="w-full bg-app-accent text-black text-sm font-normal font-poppins py-3 rounded-lg hover:bg-app-accent-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
             @if (isSubmitting) {

@@ -1,21 +1,14 @@
 package com.ib.backend.controller;
 
-import com.ib.backend.dto.auth.ActivationChallengeDTO;
-import com.ib.backend.dto.auth.CAActivationDTO;
-import com.ib.backend.dto.auth.LoginRequestDTO;
-import com.ib.backend.dto.auth.LoginResponseDTO;
-import com.ib.backend.dto.auth.RegisterRequestDTO;
-import com.ib.backend.dto.auth.CACreationDTO;
+import com.ib.backend.dto.auth.*;
 import com.ib.backend.dto.user.UserProfileDTO;
-import com.ib.backend.model.User;
 import com.ib.backend.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.Authentication;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -51,6 +44,7 @@ public class AuthController {
     }
 
     @PostMapping("/register-ca")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> registerCA(@Valid @RequestBody CACreationDTO request) {
         authService.registerCA(request);
         return ResponseEntity.ok().build();
@@ -69,8 +63,60 @@ public class AuthController {
     }
 
     @GetMapping("/me")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<UserProfileDTO> getCurrentUser(Authentication auth) {
         return ResponseEntity.ok(authService.getCurrentUser(auth.getName()));
+    }
+
+    // GET /api/auth/password-challenge
+    @GetMapping("password-challenge")
+    public ResponseEntity<Map<String, String>> getPasswordChallenge(@RequestParam String email) {
+        Map<String, String> response = new HashMap<>();
+        response.put("challenge", authService.getPasswordchallenge(email));
+        return ResponseEntity.ok(response);
+    }
+
+    // PUT /api/auth/change-password
+    @PostMapping("change-password")
+    public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordDTO request) {
+        authService.changePassword(request);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<RefreshTokenResponseDTO> refresh(@RequestBody RefreshTokenRequestDTO request) {
+        return ResponseEntity.ok(authService.refreshToken(request));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@RequestBody RefreshTokenRequestDTO request) {
+        authService.logout(request.getRefreshToken());
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/2fa/setup")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<TwoFactorSetupResponseDTO> setupTwoFactor(Authentication auth) {
+        return ResponseEntity.ok(authService.setupTwoFactor(auth.getName()));
+    }
+
+    @PostMapping("/2fa/enable")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> enableTwoFactor(Authentication auth, @RequestBody TwoFactorEnableDTO request) {
+        authService.enableTwoFactor(auth.getName(), request.getTotpCode());
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/2fa/disable")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> disableTwoFactor(Authentication auth, @RequestBody TwoFactorEnableDTO request) {
+        authService.disableTwoFactor(auth.getName(), request.getTotpCode());
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/2fa/verify")
+    public ResponseEntity<LoginResponseDTO> verifyTwoFactor(@RequestBody TwoFactorVerifyDTO request) {
+        return ResponseEntity.ok(authService.verifyTwoFactor(request));
     }
 }
 

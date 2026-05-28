@@ -8,7 +8,7 @@ import lombok.*;
 @Getter
 @Setter
 public class AvailableIssuerDTO {
-    private Long id;
+    private String serialNumber;
     private String commonName;
     private String type;
     private String organizationName;

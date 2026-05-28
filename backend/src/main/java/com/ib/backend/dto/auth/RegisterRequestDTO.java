@@ -43,9 +43,4 @@ public class RegisterRequestDTO {
         return password.equals(confirmPassword);
     }
 
-    @AssertFalse(message = "Password was found in a data breach")
-    public boolean isPasswordPwned() {
-        // TODO
-        return false;
-    }
 }
