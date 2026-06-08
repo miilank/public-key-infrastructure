@@ -20,6 +20,7 @@ export class AdminSidebar {
       { label: 'Register CA', route: '/admin/register-ca' },
       { label: 'Create Organization', route: '/admin/create-organization' },
       { label: 'Create Certificate', route: '/admin/create-certificate' },
+      { label: 'Revoke Certificate', route: '/admin/revoke-certificate' },
     ];
   }
   isActive(route: string | UrlTree) {

@@ -1,9 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { HeaderComponent } from '../../shared/header.component';
 import { Router, RouterLink } from '@angular/router';
-import { CertificateService } from '../../../core/services/certificate.service';
+import { CertificateService, CrlDTO } from '../../../core/services/certificate.service';
 
 export type CertificateType = 'ROOT' | 'INTERMEDIATE' | 'END_ENTITY';
 export type SanType = 'DNS' | 'IP' | 'EMAIL' | 'URI';
@@ -11,6 +10,13 @@ export type SanType = 'DNS' | 'IP' | 'EMAIL' | 'URI';
 export interface SanEntry {
   type: SanType;
   value: string;
+}
+
+export interface AvailableIssuerDTO {
+  serialNumber: string;
+  commonName: string;
+  type: 'ROOT' | 'INTERMEDIATE';
+  organizationName: string;
 }
 
 export interface CertificateCreationDTO {
@@ -24,15 +30,22 @@ export interface CertificateCreationDTO {
   email: string;
   surname: string;
   givenName: string;
+
   // Validity
   validFrom: string;
   validTo: string;
+
   // Type & hierarchy
   type: CertificateType;
   issuerCertificateSerialNum: string | null;
+
+  // CRL
+  crlSignerSerialNumber: string | null;
+
   // Keys
   subjectPrivateKeyBase64: string;
   subjectPublicKeyBase64: string;
+
   // Extensions
   subjectAlternativeNames: SanEntry[];
   extendedKeyUsages: string[];
@@ -69,6 +82,28 @@ export class AdminCertificateCreationComponent {
   // Extensions
   sans: SanEntry[] = [];
   extendedKeyUsages: string[] = [];
+
+  // CRL
+  crlSignerSerialNumber: string | null = null;
+  availableCrlSignerSerials: string[] = [];
+
+  ngOnInit(): void {
+    this.loadAvailableCRLs();
+  }
+
+  private loadAvailableCRLs(): void {
+    this.certificateService.getAvailableCrlSigners().subscribe({
+      next: (signers: AvailableIssuerDTO[]) => {
+        this.availableCrlSignerSerials = signers.map(((signer) => signer.serialNumber));
+
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Failed to load available CRL signers:', err);
+      }
+    });
+  }
+
 
   certificateTypes: CertificateType[] = ['ROOT', 'INTERMEDIATE', 'END_ENTITY'];
   sanTypes: SanType[] = ['DNS', 'IP', 'EMAIL', 'URI'];
@@ -169,6 +204,10 @@ export class AdminCertificateCreationComponent {
     
     let issuerSerial : string | null = this.issuerCertificateSerialNum ? this.issuerCertificateSerialNum.toUpperCase().replaceAll(":", "").trim() : null;
 
+    let crlSignerSerial: string | null = this.crlSignerSerialNumber
+    ? this.crlSignerSerialNumber.toUpperCase().replaceAll(":", "").trim()
+    : null;
+
     const req: CertificateCreationDTO = {
       commonName: this.commonName,
       organizationName: this.organizationName,
@@ -183,6 +222,7 @@ export class AdminCertificateCreationComponent {
       validTo: this.validTo,
       type: this.type,
       issuerCertificateSerialNum: issuerSerial,
+      crlSignerSerialNumber: crlSignerSerial,
       subjectPrivateKeyBase64: this.subjectPrivateKeyBase64,
       subjectPublicKeyBase64: this.subjectPublicKeyBase64,
       subjectAlternativeNames: this.sans.filter(s => s.value.trim().length > 0),

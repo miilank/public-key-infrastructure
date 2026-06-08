@@ -19,6 +19,8 @@ public class CertificateCreationDTO {
     private String state;
     private String country;
 
+    private String crlSignerSerialNumber;
+
     private String email;
     private String surname;
     private String givenName;

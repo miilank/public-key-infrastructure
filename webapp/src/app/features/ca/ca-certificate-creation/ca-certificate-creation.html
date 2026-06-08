@@ -195,6 +195,27 @@
           </div>
         </div>
 
+        <div class="flex flex-col gap-2">
+          <label class="text-white font-normal font-poppins">
+            CRL Signer Serial Number
+            <span class="text-gray-500 font-normal text-xs ml-1">(optional)</span>
+          </label>
+          <input
+            type="text"
+            name="crlSignerSerialNumber"
+            [(ngModel)]="crlSignerSerialNumber"
+            list="availableCrlSignerSerials"
+            class="input-base w-full"
+            placeholder="CRL signer serial"
+          />
+
+          <datalist id="availableCrlSignerSerials">
+            @for (serial of availableCrlSignerSerials; track serial) {
+              <option [value]="serial"></option>
+            }
+          </datalist>
+        </div>
+
         <!-- Valid From + Valid To -->
         <div class="grid grid-cols-2 gap-4">
           <div class="flex flex-col gap-2">
@@ -393,6 +414,16 @@
 
         <!-- Submit -->
         <div class="pt-4">
+          <pre class="text-white text-xs">
+          certForm.valid: {{ certForm.valid }}
+          certForm.invalid: {{ certForm.invalid }}
+          formCanSubmit: {{ formCanSubmit }}
+          type: {{ type }}
+          issuerCertificateSerialNum: {{ issuerCertificateSerialNum }}
+          subjectPublicKeyBase64 length: {{ subjectPublicKeyBase64.length }}
+          subjectPrivateKeyBase64 length: {{ subjectPrivateKeyBase64.length }}
+          sansValid: {{ sansValid }}
+          </pre>
           <button
             type="submit"
             [disabled]="certForm.invalid || !formCanSubmit"

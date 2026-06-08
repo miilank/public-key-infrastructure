@@ -1,8 +1,6 @@
 package com.ib.backend.service;
 
-import com.ib.backend.dto.certificate.AvailableIssuerDTO;
-import com.ib.backend.dto.certificate.CertificateCreationDTO;
-import com.ib.backend.dto.certificate.CertificateDTO;
+import com.ib.backend.dto.certificate.*;
 import com.ib.backend.model.Certificate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -21,7 +19,15 @@ public interface CertificateService {
 
     List<AvailableIssuerDTO> getAvailableCaIssuers(Authentication auth);
 
+    List<AvailableIssuerDTO> getAvailableCrlSigners(Authentication auth);
+
     ResponseEntity<byte[]> downloadCertificate(Long id, String format, Authentication auth);
 
     ResponseEntity<byte[]> downloadKeystore(Long id, String password, Authentication auth);
+
+    void revokeCert(CertificateRevocationDTO request);
+
+    byte[] getCRL(String issuerSerial);
+
+    List<CrlDTO> getAvailableCrls(Authentication auth);
 }
