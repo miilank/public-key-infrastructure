@@ -18,6 +18,7 @@ export class CaSidebar {
     this.items = [
       { label: 'Organization Certificates', route: '/ca/org-certificates' },
       { label: 'Create Certificate', route: '/ca/create-certificate' },
+      { label: 'Revoke Certificate', route: '/ca/revoke-certificate' },
     ];
   }
   isActive(route: string | UrlTree) {

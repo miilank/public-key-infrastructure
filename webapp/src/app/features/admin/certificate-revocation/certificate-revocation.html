@@ -1,0 +1,174 @@
+<div class="min-h-screen flex flex-col bg-linear-to-b from-app-accent to-[#f7f7f7] font-poppins">
+
+  <main class="flex-1 flex items-center justify-center px-4 py-8">
+    <div class="w-full max-w-2xl bg-[#181818] rounded-md px-8 py-10 md:px-16 md:py-12 shadow-xl">
+
+      <h1 class="text-white text-xl font-semibold font-poppins mb-8">
+        Revoke Certificate
+      </h1>
+
+      <form
+        #revocationForm="ngForm"
+        (ngSubmit)="revocationForm.valid && formCanSubmit && onSubmit()"
+        class="space-y-6"
+      >
+
+        <!-- Target Certificate Serial -->
+        <div class="flex flex-col gap-2">
+          <label class="text-white font-normal font-poppins">
+            Target Certificate Serial Number
+          </label>
+
+          <input
+            type="text"
+            name="targetSerial"
+            [(ngModel)]="targetSerial"
+            #targetSerialCtrl="ngModel"
+            required
+            list="targetCertificateSerials"
+            class="input-base w-full"
+            placeholder="Select or enter target certificate serial"
+          />
+
+          <datalist id="targetCertificateSerials">
+            @for (serial of availableTargetSerials; track serial) {
+              <option [value]="serial"></option>
+            }
+          </datalist>
+
+          @if (targetSerialCtrl.invalid && (targetSerialCtrl.dirty || targetSerialCtrl.touched || revocationForm.submitted)) {
+            <p class="text-red-400 text-xs">
+              <span>Target certificate serial number is required.</span>
+            </p>
+          }
+        </div>
+
+        <!-- Revocation Reason -->
+        <div class="flex flex-col gap-2">
+          <label class="text-white font-normal font-poppins">
+            Revocation Reason
+          </label>
+
+          <select
+            name="reason"
+            [(ngModel)]="reason"
+            #reasonCtrl="ngModel"
+            required
+            class="input-base w-full"
+          >
+            @for (reasonOption of revocationReasons; track reasonOption.value) {
+              <option [value]="reasonOption.value">
+                {{ reasonOption.label }}
+              </option>
+            }
+          </select>
+
+          @if (reasonCtrl.invalid && (reasonCtrl.dirty || reasonCtrl.touched || revocationForm.submitted)) {
+            <p class="text-red-400 text-xs">
+              <span>Revocation reason is required.</span>
+            </p>
+          }
+        </div>
+
+        <!-- Submit -->
+        <div class="pt-4">
+          <button
+            type="submit"
+            [disabled]="revocationForm.invalid || !formCanSubmit"
+            class="w-full bg-app-accent text-black text-sm font-normal font-poppins py-3 rounded-lg hover:bg-app-accent-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            @if (isSubmitting) {
+              <span>Revoking...</span>
+            } @else {
+              <span>Revoke Certificate</span>
+            }
+          </button>
+        </div>
+
+        <p class="text-center text-sm text-gray-400 font-poppins">
+          <a
+            routerLink="/certificates"
+            class="text-app-accent hover:text-app-accent-dark transition-colors"
+          >
+            Back to Certificates
+          </a>
+        </p>
+
+      </form>
+    </div>
+
+    <!-- Success Modal -->
+    @if (revocationSuccess) {
+      <div class="fixed inset-0 z-50 flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/50"></div>
+
+        <div class="relative z-10 w-full max-w-sm bg-white rounded-2xl shadow-xl p-6">
+          <div class="text-center space-y-4">
+            <div class="flex justify-center">
+              <svg class="w-16 h-16 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                ></path>
+              </svg>
+            </div>
+
+            <h2 class="text-lg font-semibold text-gray-900">
+              Certificate Revoked!
+            </h2>
+
+            <p class="text-sm text-gray-600">
+              The certificate has been successfully revoked.
+            </p>
+
+            <button
+              type="button"
+              (click)="closeSuccessPopup()"
+              class="mt-4 px-6 py-2 rounded-full text-sm bg-app-accent text-app-dark hover:bg-app-accent-dark transition"
+            >
+              View Certificates
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+    @if (revocationError) {
+      <div class="fixed top-4 right-4 z-50 bg-red-50 border border-red-200 rounded-lg p-4 shadow-lg max-w-md">
+        <div class="flex items-start gap-3">
+          <svg class="w-5 h-5 text-red-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+            ></path>
+          </svg>
+
+          <div class="flex-1">
+            <p class="text-sm text-red-800">
+              {{ revocationError }}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            (click)="revocationError = null"
+            class="text-red-500 hover:text-red-700"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M6 18L18 6M6 6l12 12"
+              ></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    }
+
+  </main>
+</div>

@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { ConfigService } from './config.service';
 import { CertificateCreationDTO } from '../../features/admin/certificate-creation/certificate-creation';
 import * as forge from 'node-forge';
+import { CertificateRevocationDTO } from '../../features/admin/certificate-revocation/certificate-revocation';
 
 export interface CertificateDTO {
   id: number;
@@ -23,6 +24,15 @@ export interface CertificateDTO {
   certificateData: string;
 }
 
+export interface CrlDTO {
+  id: number,
+  dateModified: Date,
+  issuerName: string,
+  issuerOrganization: string,
+  issuerSerialNumber: string,
+  CRLData: string,
+}
+
 @Injectable({ providedIn: 'root' })
 export class CertificateService {
   constructor(private http: HttpClient, private config: ConfigService) {}
@@ -33,6 +43,10 @@ export class CertificateService {
 
   createCertificate(req: CertificateCreationDTO) : Observable<Object> {
     return this.http.post(`${this.config.baseUrl}/certificates`, req);
+  }
+
+  revokeCertificate(req: CertificateRevocationDTO) : Observable<Object> {
+    return this.http.put(`${this.config.baseUrl}/certificates/revoke`, req)
   }
 
   getAllCertificates() {
@@ -47,6 +61,10 @@ export class CertificateService {
     return this.http.get<any[]>(`${this.config.baseUrl}/certificates/available-ca-issuers`);
   }
 
+  getAvailableCrlSigners() {
+    return this.http.get<any[]>(`${this.config.baseUrl}/certificates/available-crl-signers`);
+  }
+
   downloadCertificate(id: number, format: 'pem' | 'cer'): Observable<Blob> {
     return this.http.get(`${this.config.baseUrl}/certificates/${id}/download?format=${format}`, {
       responseType: 'blob'
@@ -57,6 +75,10 @@ export class CertificateService {
     return this.http.get(`${this.config.baseUrl}/certificates/${id}/download-keystore?password=${encodeURIComponent(password)}`, {
       responseType: 'blob'
     });
+  }
+
+  getAvailableCRLs(): Observable<CrlDTO[]> {
+    return this.http.get<CrlDTO[]>(`${this.config.baseUrl}/crls/available-crls`)
   }
 
   formatCert(pem: string): string {

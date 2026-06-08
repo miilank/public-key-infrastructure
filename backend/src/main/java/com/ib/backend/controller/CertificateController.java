@@ -3,6 +3,7 @@ package com.ib.backend.controller;
 import com.ib.backend.dto.certificate.AvailableIssuerDTO;
 import com.ib.backend.dto.certificate.CertificateCreationDTO;
 import com.ib.backend.dto.certificate.CertificateDTO;
+import com.ib.backend.dto.certificate.CertificateRevocationDTO;
 import com.ib.backend.service.CertificateService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -80,5 +81,17 @@ public class CertificateController {
     @PreAuthorize("hasAnyRole('ADMIN','CA','USER')")
     public ResponseEntity<byte[]> downloadKeystore(@PathVariable Long id, @RequestParam String password, Authentication auth) {
         return certificateService.downloadKeystore(id, password, auth);
+    }
+
+    @PutMapping("/revoke")
+    public ResponseEntity<Void> revokeCertificate(@RequestBody CertificateRevocationDTO request) {
+        certificateService.revokeCert(request);
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/available-crl-signers")
+    @PreAuthorize("hasAnyRole('ADMIN','CA')")
+    public ResponseEntity<List<AvailableIssuerDTO>> getAvailableCrlSigners(Authentication auth) {
+        return ResponseEntity.ok(certificateService.getAvailableCrlSigners(auth));
     }
 }
