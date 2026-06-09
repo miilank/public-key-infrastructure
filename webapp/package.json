@@ -4,6 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "start-https": "ng serve --ssl --ssl-cert ../backend/certs/server-certificate.pem --ssl-key ../backend/certs/server-key.pem",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",

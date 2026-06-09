@@ -660,10 +660,8 @@ public class CertificateServiceImpl implements CertificateService {
             }
 
             if (!x509CRL.getNextUpdate().after(now)) {
-                throw new ResponseStatusException(
-                        HttpStatus.GONE,
-                        "CRL has expired."
-                );
+                crl = refreshCRL(crl);
+                crlRepository.save(crl);
             }
 
             x509CRL.verify(crlSigner.getPublicKey());
@@ -676,6 +674,55 @@ public class CertificateServiceImpl implements CertificateService {
                     e
             );
         }
+    }
+
+    private CRL refreshCRL(
+            CRL existingCrl
+    ) throws CertificateException, CRLException, IOException, OperatorCreationException {
+        Certificate issuer = existingCrl.getIssuer();
+        Organization org = existingCrl.getOrg();
+        String decryptedKey = keyManagementService.decryptPrivateKey(issuer.getEncryptedPrivateKey(), org);
+        byte[] keyBytes = Base64.getDecoder().decode(decryptedKey);
+
+        PKCS8EncodedKeySpec keySpec = new PKCS8EncodedKeySpec(keyBytes);
+
+        PrivateKey caKey;
+        try {
+            caKey = KeyFactory
+                    .getInstance("RSA")
+                    .generatePrivate(keySpec);
+        } catch (InvalidKeySpecException | NoSuchAlgorithmException e) {
+            throw new RuntimeException(e);
+        }
+
+        X509CRL oldX509Crl = existingCrl.getX509CRL();
+
+        X509v2CRLBuilder crlGen = new JcaX509v2CRLBuilder(oldX509Crl);
+
+        crlGen.setThisUpdate(new Date());
+        crlGen.setNextUpdate(new Date(System.currentTimeMillis() + 3_600_000L * 24 * 7));
+
+        ContentSigner signer = new JcaContentSignerBuilder("SHA256WithRSAEncryption")
+                .setProvider("BC")
+                .build(caKey);
+
+        X509CRL refreshedX509 = new JcaX509CRLConverter()
+                .setProvider("BC")
+                .getCRL(crlGen.build(signer));
+
+        StringWriter sw = new StringWriter();
+        try (JcaPEMWriter writer = new JcaPEMWriter(sw)) {
+            writer.writeObject(refreshedX509);
+        }
+
+        CRL refreshed = new CRL();
+        refreshed.setCRLData(sw.toString());
+        refreshed.setIssuer(issuer);
+        refreshed.setIssuerSerialNumber(issuer.getSerialNumber());
+        refreshed.setOrg(org);
+        refreshed.setDateModified(LocalDateTime.now());
+
+        return refreshed;
     }
 
     public List<AvailableIssuerDTO> getAvailableCaIssuers(Authentication auth) {
@@ -931,6 +978,23 @@ public class CertificateServiceImpl implements CertificateService {
                         "CRL not found."
                 ));
 
+        X509CRL x509CRL = null;
+        try {
+            x509CRL = crl.getX509CRL();
+        } catch (CertificateException | CRLException e) {
+            throw new RuntimeException(e);
+        }
+        // Refresh CRL if expired
+        Date now = new Date();
+        if (!x509CRL.getNextUpdate().after(now)) {
+            try {
+                crl = refreshCRL(crl);
+                crlRepository.save(crl);
+            } catch (CertificateException | CRLException | IOException | OperatorCreationException e) {
+                throw new RuntimeException(e);
+            }
+        }
+
         try {
             return crl.getX509CRL().getEncoded();
         } catch (CRLException | CertificateException e) {
@@ -996,7 +1060,7 @@ public class CertificateServiceImpl implements CertificateService {
 
         X509v2CRLBuilder crlGen = new JcaX509v2CRLBuilder(issuerX509, new Date());
 
-        crlGen.setNextUpdate(new Date(System.currentTimeMillis() + 3_600_000L * 24));
+        crlGen.setNextUpdate(new Date(System.currentTimeMillis() + 3_600_000L * 24 * 7));
 
         JcaX509ExtensionUtils extUtils = new JcaX509ExtensionUtils();
 
@@ -1051,7 +1115,7 @@ public class CertificateServiceImpl implements CertificateService {
 
         X509v2CRLBuilder crlGen = new JcaX509v2CRLBuilder(crl);
 
-        crlGen.setNextUpdate(new Date(System.currentTimeMillis() + 3_600_000L * 24));
+        crlGen.setNextUpdate(new Date(System.currentTimeMillis() + 3_600_000L * 24 * 7));
 
         ExtensionsGenerator extGen = new ExtensionsGenerator();
 
