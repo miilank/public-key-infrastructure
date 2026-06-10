@@ -5,8 +5,8 @@ import com.ib.backend.model.OrganizationKey;
 import com.ib.backend.repository.OrganizationKeyRepository;
 import com.ib.backend.service.CryptoService;
 import com.ib.backend.service.KeyManagementService;
+import com.ib.backend.service.MasterKeyRotationService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -15,23 +15,15 @@ public class KeyManagementServiceImpl implements KeyManagementService {
 
     private final CryptoService cryptoService;
     private final OrganizationKeyRepository organizationKeyRepository;
-
-    @Value("${encryption.master-key}")
-    private String masterKey;
-
-    private String getMasterKeyBase64() {
-        return masterKey;
-    }
+    private final MasterKeyRotationService masterKeyRotationService;
 
     @Override
     public void generateOrgKey(Organization organization) {
         String orgKey = cryptoService.generateKey();
-        String encryptedOrgKey = cryptoService.encrypt(orgKey, getMasterKeyBase64());
-
+        String encryptedOrgKey = cryptoService.encrypt(orgKey, masterKeyRotationService.getActiveMasterKey());
         OrganizationKey organizationKey = new OrganizationKey();
         organizationKey.setEncryptedKey(encryptedOrgKey);
         organizationKey.setOrganization(organization);
-
         organizationKeyRepository.save(organizationKey);
     }
 
@@ -39,9 +31,8 @@ public class KeyManagementServiceImpl implements KeyManagementService {
     public String getOrgKey(Organization organization) {
         OrganizationKey orgKeyEntity = organizationKeyRepository
                 .findByOrganization(organization)
-                .orElseThrow(() -> new RuntimeException("Org key not found for: " + organization.getName()));
-
-        return cryptoService.decrypt(orgKeyEntity.getEncryptedKey(), getMasterKeyBase64());
+                .orElseThrow(() -> new RuntimeException("Org key not found for " + organization.getName()));
+        return cryptoService.decrypt(orgKeyEntity.getEncryptedKey(), masterKeyRotationService.getActiveMasterKey());
     }
 
     @Override
