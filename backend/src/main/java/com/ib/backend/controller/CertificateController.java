@@ -1,9 +1,6 @@
 package com.ib.backend.controller;
 
-import com.ib.backend.dto.certificate.AvailableIssuerDTO;
-import com.ib.backend.dto.certificate.CertificateCreationDTO;
-import com.ib.backend.dto.certificate.CertificateDTO;
-import com.ib.backend.dto.certificate.CertificateRevocationDTO;
+import com.ib.backend.dto.certificate.*;
 import com.ib.backend.service.CertificateService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -93,5 +90,24 @@ public class CertificateController {
     @PreAuthorize("hasAnyRole('ADMIN','CA')")
     public ResponseEntity<List<AvailableIssuerDTO>> getAvailableCrlSigners(Authentication auth) {
         return ResponseEntity.ok(certificateService.getAvailableCrlSigners(auth));
+    }
+
+    @PostMapping("/csr")
+    @PreAuthorize("hasRole('USER')")
+    public ResponseEntity<Void> issueFromCsr(@RequestBody CsrCertificateRequestDTO request, Authentication auth) {
+        certificateService.issueCertificateFromCsr(request, auth);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/autogenerate")
+    @PreAuthorize("hasRole('USER')")
+    public ResponseEntity<byte[]> autogenerate(@RequestBody AutogenerateCertificateDTO request, Authentication auth) {
+        return certificateService.autogenerateCertificate(request, auth);
+    }
+
+    @GetMapping("/issuers")
+    @PreAuthorize("hasRole('USER')")
+    public ResponseEntity<List<AvailableIssuerDTO>> getUserIssuers(Authentication auth) {
+        return ResponseEntity.ok(certificateService.getUserAvailableIssuers(auth));
     }
 }

@@ -33,6 +33,43 @@ export interface CrlDTO {
   CRLData: string,
 }
 
+export interface UserAvailableIssuerDTO {
+  serialNumber: string;
+  commonName: string;
+  type: string;
+  organizationName: string;
+}
+
+export interface CsrCertificateRequestDTO {
+  csrPem: string;
+  issuerSerialNumber: string;
+  validFrom: string;
+  validTo: string;
+}
+
+export interface SanEntryFE {
+  type: 'DNS' | 'IP' | 'EMAIL' | 'URI';
+  value: string;
+}
+
+export interface AutogenerateCertificateDTO {
+  commonName: string;
+  organizationName: string;
+  organizationUnit: string;
+  locality: string;
+  state: string;
+  country: string;
+  email: string;
+  surname: string;
+  givenName: string;
+  validFrom: string;
+  validTo: string;
+  issuerSerialNumber: string;
+  keystorePassword: string;
+  subjectAlternativeNames: SanEntryFE[];
+  extendedKeyUsages: string[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class CertificateService {
   constructor(private http: HttpClient, private config: ConfigService) {}
@@ -81,6 +118,20 @@ export class CertificateService {
     return this.http.get<CrlDTO[]>(`${this.config.baseUrl}/crls/available-crls`)
   }
 
+  getUserAvailableIssuers(): Observable<UserAvailableIssuerDTO[]> {
+    return this.http.get<UserAvailableIssuerDTO[]>(`${this.config.baseUrl}/certificates/issuers`);
+  }
+
+  issueFromCsr(req: CsrCertificateRequestDTO): Observable<Object> {
+    return this.http.post(`${this.config.baseUrl}/certificates/csr`, req);
+  }
+
+  autogenerate(req: AutogenerateCertificateDTO): Observable<Blob> {
+    return this.http.post(`${this.config.baseUrl}/certificates/autogenerate`, req, {
+      responseType: 'blob'
+    });
+  }
+
   formatCert(pem: string): string {
     try {
       // node-forge parsira PEM string i gradi interni objekat sertifikata
@@ -127,8 +178,9 @@ export class CertificateService {
       // Distinguished Name (DN) je niz atributa koji identifikuju entitet.
       // Svaki atribut ima kratko ime (shortName) kao CN, O, OU, C, itd.
       // Rezultat je npr: "CN = google.com, O = Google LLC, C = US"
+      const dnShort: Record<string, string> = { surname: 'SN', givenName: 'GN' };
       const formatDN = (attrs: any[]): string =>
-        attrs.map((a: any) => `${a.shortName} = ${a.value}`).join(', ');
+        attrs.map((a: any) => `${a.shortName || dnShort[a.name] || a.name || a.type} = ${a.value}`).join(', ');
 
       // Uzimamo naziv algoritma potpisa iz mape, ili OID ako nije poznat
       const alg = algMap[cert.siginfo.algorithmOid] ?? cert.siginfo.algorithmOid;
