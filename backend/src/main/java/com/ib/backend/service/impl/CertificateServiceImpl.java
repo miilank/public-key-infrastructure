@@ -40,7 +40,22 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import org.bouncycastle.asn1.ASN1ObjectIdentifier;
+import org.bouncycastle.asn1.ASN1Set;
+import org.bouncycastle.asn1.pkcs.Attribute;
+import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
+import org.bouncycastle.asn1.x500.RDN;
+import org.bouncycastle.asn1.x500.style.IETFUtils;
+import org.bouncycastle.asn1.x509.Extensions;
+import org.bouncycastle.openssl.PEMParser;
+import org.bouncycastle.operator.ContentVerifierProvider;
+import org.bouncycastle.operator.jcajce.JcaContentVerifierProviderBuilder;
+import org.bouncycastle.pkcs.PKCS10CertificationRequest;
+import org.bouncycastle.pkcs.jcajce.JcaPKCS10CertificationRequest;
 
+import java.io.StringReader;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -1194,5 +1209,366 @@ public class CertificateServiceImpl implements CertificateService {
         }
 
         return chain.toArray(new java.security.cert.Certificate[0]);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AvailableIssuerDTO> getUserAvailableIssuers(Authentication auth) {
+        userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+
+        LocalDateTime now = LocalDateTime.now();
+        return certificateRepository.findAll().stream()
+                .filter(c -> c.getOrganization() != null)
+                .filter(c -> c.getStatus() == CertificateStatus.ACTIVE)
+                .filter(c -> c.getType() == CertificateType.ROOT || c.getType() == CertificateType.INTERMEDIATE)
+                .filter(c -> !c.getValidFrom().isAfter(now))
+                .filter(c -> c.getValidTo().isAfter(now))
+                .map(c -> new AvailableIssuerDTO(c.getSerialNumber(), c.getCommonName(), c.getType().name(), c.getOrganization().getName()))
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public Certificate issueCertificateFromCsr(CsrCertificateRequestDTO request, Authentication auth) {
+        User user = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+
+        if (request.getCsrPem() == null || request.getCsrPem().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CSR is required.");
+        }
+        if (request.getIssuerSerialNumber() == null || request.getIssuerSerialNumber().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Issuer CA must be selected.");
+        }
+
+        // parse + verifikacija CSR-a
+        PKCS10CertificationRequest csr = parseCsr(request.getCsrPem());
+        PublicKey subjectPublicKey = verifyCsrAndGetPublicKey(csr);
+        X500Name subject = csr.getSubject();
+        Extensions requested = extractRequestedExtensions(csr);
+        GeneralNames san = extractSan(requested);
+        ExtendedKeyUsage eku = extractEku(requested);
+
+        // issuer
+        Certificate issuer = certificateRepository.findBySerialNumber(normalizeSerial(request.getIssuerSerialNumber()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Issuer certificate not found."));
+        validateIssuerForUserIssuance(issuer, request.getValidFrom(), request.getValidTo());
+
+        // potpis
+        PrivateKey signingKey = loadIssuerPrivateKey(issuer);
+        BigInteger serialNumber = new BigInteger(128, new SecureRandom());
+
+        Certificate crlSigner = null;
+        String crlUrl = null;
+        if (hasCrlSignKeyUsage(issuer)) {
+            crlSigner = issuer;
+            crlUrl = validateOrCreateCrlAndSigner(issuer, user, issuer.getOrganization());
+        }
+
+        String pem;
+        try {
+            pem = buildEndEntityPem(subject, subjectPublicKey, issuer, signingKey, serialNumber,
+                    san, eku, crlUrl, request.getValidFrom(), request.getValidTo());
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to build certificate.", e);
+        }
+
+        // cuvanje EE BEZ privatnog kljuca (korisnik ga drzi sam)
+        Certificate cert = buildUserEeEntity(subject, pem, serialNumber, issuer, user,
+                request.getValidFrom(), request.getValidTo());
+        cert.setCrlIssuer(crlSigner);
+        return certificateRepository.save(cert);
+    }
+
+    @Override
+    @Transactional
+    public ResponseEntity<byte[]> autogenerateCertificate(AutogenerateCertificateDTO request, Authentication auth) {
+        User user = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+
+        if (request.getKeystorePassword() == null || request.getKeystorePassword().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Keystore password is required.");
+        }
+        if (request.getIssuerSerialNumber() == null || request.getIssuerSerialNumber().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Issuer CA must be selected.");
+        }
+
+        Certificate issuer = certificateRepository.findBySerialNumber(normalizeSerial(request.getIssuerSerialNumber()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Issuer certificate not found."));
+        validateIssuerForUserIssuance(issuer, request.getValidFrom(), request.getValidTo());
+
+        // generisemo par kljuceva privatni se NE cuva
+        KeyPair keyPair;
+        try {
+            KeyPairGenerator kpg = KeyPairGenerator.getInstance("RSA");
+            kpg.initialize(2048, new SecureRandom());
+            keyPair = kpg.generateKeyPair();
+        } catch (NoSuchAlgorithmException e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Key generation failed.", e);
+        }
+
+        X500Name subject = buildSubjectFromDto(request);
+        GeneralNames san = toGeneralNames(request.getSubjectAlternativeNames());
+        ExtendedKeyUsage eku = toExtendedKeyUsage(request.getExtendedKeyUsages());
+
+        PrivateKey signingKey = loadIssuerPrivateKey(issuer);
+        BigInteger serialNumber = new BigInteger(128, new SecureRandom());
+
+        Certificate crlSigner = null;
+        String crlUrl = null;
+        if (hasCrlSignKeyUsage(issuer)) {
+            crlSigner = issuer;
+            crlUrl = validateOrCreateCrlAndSigner(issuer, user, issuer.getOrganization());
+        }
+
+        String pem;
+        try {
+            pem = buildEndEntityPem(subject, keyPair.getPublic(), issuer, signingKey, serialNumber,
+                    san, eku, crlUrl, request.getValidFrom(), request.getValidTo());
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to build certificate.", e);
+        }
+
+        Certificate cert = buildUserEeEntity(subject, pem, serialNumber, issuer, user,
+                request.getValidFrom(), request.getValidTo());
+        cert.setCrlIssuer(crlSigner);
+        cert = certificateRepository.save(cert);
+
+        // .p12 sa privatnim kljucem vraca se odmah, jednom
+        try {
+            java.security.cert.Certificate[] chain = buildCertificateChain(cert);
+            KeyStore keyStore = KeyStore.getInstance("PKCS12");
+            keyStore.load(null, null);
+            keyStore.setKeyEntry(cert.getSerialNumber(), keyPair.getPrivate(),
+                    request.getKeystorePassword().toCharArray(), chain);
+
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            keyStore.store(bos, request.getKeystorePassword().toCharArray());
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            "attachment; filename=certificate-" + cert.getSerialNumber() + ".p12")
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                    .body(bos.toByteArray());
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to build PKCS12 keystore.", e);
+        }
+    }
+
+    private PKCS10CertificationRequest parseCsr(String csrPem) {
+        try (PEMParser parser = new PEMParser(new StringReader(csrPem))) {
+            Object obj = parser.readObject();
+            if (!(obj instanceof PKCS10CertificationRequest)) {
+                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Uploaded content is not a valid PKCS#10 CSR.");
+            }
+            return (PKCS10CertificationRequest) obj;
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Could not read CSR.", e);
+        }
+    }
+
+    private PublicKey verifyCsrAndGetPublicKey(PKCS10CertificationRequest csr) {
+        try {
+            JcaPKCS10CertificationRequest jcaCsr = new JcaPKCS10CertificationRequest(csr).setProvider("BC");
+            PublicKey publicKey = jcaCsr.getPublicKey();
+            ContentVerifierProvider verifier = new JcaContentVerifierProviderBuilder().setProvider("BC").build(publicKey);
+            if (!csr.isSignatureValid(verifier)) {
+                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "CSR signature (proof of possession) is invalid.");
+            }
+            return publicKey;
+        } catch (ResponseStatusException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Could not verify CSR.", e);
+        }
+    }
+
+    private Extensions extractRequestedExtensions(PKCS10CertificationRequest csr) {
+        Attribute[] attrs = csr.getAttributes(PKCSObjectIdentifiers.pkcs_9_at_extensionRequest);
+        if (attrs == null || attrs.length == 0) return null;
+        ASN1Set values = attrs[0].getAttrValues();
+        if (values == null || values.size() == 0) return null;
+        return Extensions.getInstance(values.getObjectAt(0));
+    }
+
+    private GeneralNames extractSan(Extensions extensions) {
+        if (extensions == null) return null;
+        Extension ext = extensions.getExtension(Extension.subjectAlternativeName);
+        return ext != null ? GeneralNames.getInstance(ext.getParsedValue()) : null;
+    }
+
+    private ExtendedKeyUsage extractEku(Extensions extensions) {
+        if (extensions == null) return null;
+        Extension ext = extensions.getExtension(Extension.extendedKeyUsage);
+        return ext != null ? ExtendedKeyUsage.getInstance(ext.getParsedValue()) : null;
+    }
+
+    private void validateIssuerForUserIssuance(Certificate issuer, LocalDateTime validFrom, LocalDateTime validTo) {
+        if (validFrom == null || validTo == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Validity dates are required.");
+        }
+        if (!validFrom.isBefore(validTo)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "validFrom must be before validTo.");
+        }
+        if (issuer.getType() == CertificateType.END_ENTITY) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "End-entity certificates cannot issue certificates.");
+        }
+        if (issuer.getStatus() == CertificateStatus.REVOKED) {
+            throw new ResponseStatusException(HttpStatus.GONE, "Issuer certificate has been revoked.");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (issuer.getValidFrom().isAfter(now)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Issuer certificate is not yet valid.");
+        }
+        if (issuer.getValidTo().isBefore(now)) {
+            throw new ResponseStatusException(HttpStatus.GONE, "Issuer certificate has expired.");
+        }
+        if (issuer.getValidFrom().isAfter(validFrom) || issuer.getValidTo().isBefore(validTo)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Requested validity exceeds the issuer's validity period.");
+        }
+        if (issuer.getEncryptedPrivateKey() == null || issuer.getOrganization() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Issuer is not usable for signing.");
+        }
+        if (!issuer.verifySignature()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Issuer certificate signature is invalid.");
+        }
+    }
+
+    private PrivateKey loadIssuerPrivateKey(Certificate issuer) {
+        try {
+            String decrypted = keyManagementService.decryptPrivateKey(issuer.getEncryptedPrivateKey(), issuer.getOrganization());
+            byte[] keyBytes = Base64.getDecoder().decode(decrypted);
+            return KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(keyBytes));
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not load issuer signing key.", e);
+        }
+    }
+
+    private String normalizeSerial(String serial) {
+        return serial.toUpperCase().replace(":", "").trim();
+    }
+
+    private String buildEndEntityPem(X500Name subject, PublicKey subjectPublicKey, Certificate issuer,
+                                     PrivateKey signingKey, BigInteger serialNumber,
+                                     GeneralNames subjectAltNames, ExtendedKeyUsage extendedKeyUsage,
+                                     String crlDistributionPointUrl,
+                                     LocalDateTime validFrom, LocalDateTime validTo)
+            throws NoSuchAlgorithmException, IOException, OperatorCreationException {
+
+        X509v3CertificateBuilder certBuilder = new JcaX509v3CertificateBuilder(
+                issuer.getX500Name(),
+                serialNumber,
+                Date.from(validFrom.toInstant(ZoneOffset.UTC)),
+                Date.from(validTo.toInstant(ZoneOffset.UTC)),
+                subject,
+                subjectPublicKey
+        );
+
+        JcaX509ExtensionUtils extUtils = new JcaX509ExtensionUtils();
+        certBuilder.addExtension(Extension.subjectKeyIdentifier, false,
+                extUtils.createSubjectKeyIdentifier(subjectPublicKey));
+        certBuilder.addExtension(Extension.authorityKeyIdentifier, false,
+                extUtils.createAuthorityKeyIdentifier(issuer.getPublicKey()));
+
+        certBuilder.addExtension(Extension.basicConstraints, true, new BasicConstraints(false));
+        certBuilder.addExtension(Extension.keyUsage, true,
+                new KeyUsage(KeyUsage.digitalSignature | KeyUsage.keyEncipherment));
+
+        if (subjectAltNames != null && subjectAltNames.getNames().length > 0) {
+            certBuilder.addExtension(Extension.subjectAlternativeName, false, subjectAltNames);
+        }
+        if (extendedKeyUsage != null) {
+            certBuilder.addExtension(Extension.extendedKeyUsage, false, extendedKeyUsage);
+        }
+        if (crlDistributionPointUrl != null && !crlDistributionPointUrl.isBlank()) {
+            GeneralName crlLocation = new GeneralName(GeneralName.uniformResourceIdentifier, crlDistributionPointUrl);
+            DistributionPointName dpn = new DistributionPointName(DistributionPointName.FULL_NAME, new GeneralNames(crlLocation));
+            DistributionPoint dp = new DistributionPoint(dpn, null, null);
+            certBuilder.addExtension(Extension.cRLDistributionPoints, false, new CRLDistPoint(new DistributionPoint[]{dp}));
+        }
+
+        ContentSigner signer = new JcaContentSignerBuilder("SHA256WithRSAEncryption").setProvider("BC").build(signingKey);
+        X509CertificateHolder holder = certBuilder.build(signer);
+
+        StringWriter sw = new StringWriter();
+        try (JcaPEMWriter writer = new JcaPEMWriter(sw)) {
+            writer.writeObject(holder);
+        }
+        return sw.toString();
+    }
+
+    private X500Name buildSubjectFromDto(AutogenerateCertificateDTO dto) {
+        X500NameBuilder builder = new X500NameBuilder(BCStyle.INSTANCE);
+        Predicate<String> blank = s -> s == null || s.isBlank();
+        if (!blank.test(dto.getCommonName()))       builder.addRDN(BCStyle.CN, dto.getCommonName());
+        if (!blank.test(dto.getOrganizationName())) builder.addRDN(BCStyle.O, dto.getOrganizationName());
+        if (!blank.test(dto.getOrganizationUnit())) builder.addRDN(BCStyle.OU, dto.getOrganizationUnit());
+        if (!blank.test(dto.getLocality()))         builder.addRDN(BCStyle.L, dto.getLocality());
+        if (!blank.test(dto.getState()))            builder.addRDN(BCStyle.ST, dto.getState());
+        if (!blank.test(dto.getCountry()))          builder.addRDN(BCStyle.C, dto.getCountry());
+        if (!blank.test(dto.getEmail()))            builder.addRDN(BCStyle.E, dto.getEmail());
+        if (!blank.test(dto.getSurname()))          builder.addRDN(BCStyle.SURNAME, dto.getSurname());
+        if (!blank.test(dto.getGivenName()))        builder.addRDN(BCStyle.GIVENNAME, dto.getGivenName());
+        return builder.build();
+    }
+
+    private GeneralNames toGeneralNames(List<SanEntryDTO> sans) {
+        if (sans == null || sans.isEmpty()) return null;
+        GeneralName[] arr = sans.stream()
+                .filter(s -> s.getValue() != null && !s.getValue().isBlank())
+                .map(san -> switch (san.getType()) {
+                    case DNS   -> new GeneralName(GeneralName.dNSName, san.getValue());
+                    case IP    -> new GeneralName(GeneralName.iPAddress, san.getValue());
+                    case EMAIL -> new GeneralName(GeneralName.rfc822Name, san.getValue());
+                    case URI   -> new GeneralName(GeneralName.uniformResourceIdentifier, san.getValue());
+                })
+                .toArray(GeneralName[]::new);
+        return arr.length == 0 ? null : new GeneralNames(arr);
+    }
+
+    private ExtendedKeyUsage toExtendedKeyUsage(List<String> ekus) {
+        if (ekus == null || ekus.isEmpty()) return null;
+        KeyPurposeId[] purposes = ekus.stream()
+                .map(eku -> switch (eku) {
+                    case "serverAuth"      -> KeyPurposeId.id_kp_serverAuth;
+                    case "clientAuth"      -> KeyPurposeId.id_kp_clientAuth;
+                    case "codeSigning"     -> KeyPurposeId.id_kp_codeSigning;
+                    case "emailProtection" -> KeyPurposeId.id_kp_emailProtection;
+                    case "timeStamping"    -> KeyPurposeId.id_kp_timeStamping;
+                    case "ocspSigning"     -> KeyPurposeId.id_kp_OCSPSigning;
+                    default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unrecognized EKU " + eku);
+                })
+                .toArray(KeyPurposeId[]::new);
+        return new ExtendedKeyUsage(purposes);
+    }
+
+    private Certificate buildUserEeEntity(X500Name subject, String pem, BigInteger serialNumber,
+                                          Certificate issuer, User user,
+                                          LocalDateTime validFrom, LocalDateTime validTo) {
+        Certificate entity = new Certificate();
+        entity.setCommonName(getRdn(subject, BCStyle.CN));
+        entity.setOrganizationName(getRdn(subject, BCStyle.O));
+        entity.setOrganizationUnit(getRdn(subject, BCStyle.OU));
+        entity.setLocality(getRdn(subject, BCStyle.L));
+        entity.setState(getRdn(subject, BCStyle.ST));
+        entity.setCountry(getRdn(subject, BCStyle.C));
+        entity.setEmail(getRdn(subject, BCStyle.E));
+        entity.setValidFrom(validFrom);
+        entity.setValidTo(validTo);
+        entity.setType(CertificateType.END_ENTITY);
+        entity.setStatus(CertificateStatus.ACTIVE);
+        entity.setSerialNumber(serialNumber.toString(16).toUpperCase());
+        entity.setIssuer(issuer);
+        entity.setOrganization(issuer.getOrganization()); // vidi ga CA te organizacije
+        entity.setUser(user);                              // vlasnik je korisnik
+        entity.setCertificateData(pem);
+        entity.setEncryptedPrivateKey(null);               // EE privatni kljuc se NE cuva
+        return entity;
+    }
+
+    private String getRdn(X500Name name, ASN1ObjectIdentifier oid) {
+        RDN[] rdns = name.getRDNs(oid);
+        if (rdns.length == 0) return null;
+        return IETFUtils.valueToString(rdns[0].getFirst().getValue());
     }
 }

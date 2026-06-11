@@ -30,4 +30,10 @@ public interface CertificateService {
     byte[] getCRL(String issuerSerial);
 
     List<CrlDTO> getAvailableCrls(Authentication auth);
+
+    Certificate issueCertificateFromCsr(CsrCertificateRequestDTO request, Authentication auth);
+
+    ResponseEntity<byte[]> autogenerateCertificate(AutogenerateCertificateDTO request, Authentication auth);
+
+    List<AvailableIssuerDTO> getUserAvailableIssuers(Authentication auth);
 }

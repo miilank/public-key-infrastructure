@@ -1,0 +1,91 @@
+<div class="min-h-screen flex flex-col bg-linear-to-b from-app-accent to-[#f7f7f7] font-poppins">
+  <main class="flex-1 flex items-center justify-center px-4 py-8">
+    <div class="w-full max-w-2xl bg-[#181818] rounded-md px-8 py-10 md:px-12 md:py-12 shadow-xl">
+
+      <h1 class="text-white text-xl font-semibold mb-2">Request Certificate via CSR</h1>
+      <p class="text-gray-400 text-sm mb-8">
+        Upload a PKCS#10 CSR (.pem) you generated yourself (e.g. with OpenSSL). Your private key never leaves your machine.
+      </p>
+
+      <form #f="ngForm" (ngSubmit)="onSubmit()" class="space-y-6">
+
+        <div class="flex flex-col gap-2">
+          <label class="text-white">CSR File (.pem)</label>
+          <label
+            class="flex flex-col items-center justify-center w-full border-2 border-dashed border-gray-500 rounded-lg py-6 px-4 cursor-pointer hover:border-app-accent transition-colors"
+            [class.border-app-accent]="csrPem">
+            <svg class="w-8 h-8 mb-2" [class.text-app-accent]="csrPem" [class.text-gray-400]="!csrPem"
+                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            @if (csrPem) {
+              <span class="text-app-accent text-sm font-medium">{{ csrFileName }}</span>
+              <span class="text-gray-400 text-xs mt-1">Click to replace</span>
+            } @else {
+              <span class="text-gray-400 text-sm">Click to upload <span class="text-white">.pem</span> CSR</span>
+            }
+            <input type="file" accept=".pem,.csr,.txt" class="hidden" (change)="onCsrFileSelected($event)" />
+          </label>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label class="text-white">Issuing CA</label>
+          <select name="issuer" [(ngModel)]="issuerSerialNumber" required class="input-base w-full">
+            <option value="" disabled>Select a CA</option>
+            @for (i of issuers; track i.serialNumber) {
+              <option [value]="i.serialNumber">{{ i.commonName }} ({{ i.type }} — {{ i.organizationName }})</option>
+            }
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex flex-col gap-2">
+            <label class="text-white">Valid From</label>
+            <input type="datetime-local" name="validFrom" [(ngModel)]="validFrom" required class="input-base w-full" />
+          </div>
+          <div class="flex flex-col gap-2">
+            <label class="text-white">Valid To</label>
+            <input type="datetime-local" name="validTo" [(ngModel)]="validTo" required class="input-base w-full" />
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <button type="submit" [disabled]="!canSubmit || isSubmitting"
+                  class="w-full bg-app-accent text-black text-sm py-3 rounded-lg hover:bg-app-accent-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+            @if (isSubmitting) { <span>Issuing...</span> } @else { <span>Issue Certificate</span> }
+          </button>
+        </div>
+
+        <p class="text-center text-sm text-gray-400">
+          <a routerLink="/user/my-certificates" class="text-app-accent hover:text-app-accent-dark">Back to My Certificates</a>
+        </p>
+      </form>
+    </div>
+  </main>
+
+  @if (success) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center">
+      <div class="absolute inset-0 bg-black/50"></div>
+      <div class="relative z-10 w-full max-w-sm bg-white rounded-2xl shadow-xl p-6 text-center space-y-4">
+        <svg class="w-16 h-16 text-green-500 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <h2 class="text-lg font-semibold text-gray-900">Certificate Issued!</h2>
+        <p class="text-sm text-gray-600">Your certificate is ready. Download it from My Certificates (.pem / .cer).</p>
+        <button (click)="closeSuccess()" class="mt-2 px-6 py-2 rounded-full text-sm bg-app-accent text-app-dark hover:bg-app-accent-dark transition">
+          View Certificates
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (error) {
+    <div class="fixed top-4 right-4 z-50 bg-red-50 border border-red-200 rounded-lg p-4 shadow-lg max-w-md">
+      <div class="flex items-start gap-3">
+        <p class="text-sm text-red-800 flex-1">{{ error }}</p>
+        <button (click)="error = null" class="text-red-500 hover:text-red-700">✕</button>
+      </div>
+    </div>
+  }
+</div>

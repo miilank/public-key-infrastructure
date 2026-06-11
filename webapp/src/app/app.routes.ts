@@ -17,6 +17,8 @@ import {TwoFaComponent} from './features/shared/two-fa/two-fa';
 import {RegisteredLayout} from './features/registered/registered-layout/registered-layout';
 import { AdminCertificateRevocationComponent } from './features/admin/certificate-revocation/certificate-revocation';
 import { CACertificateRevocationComponent } from './features/ca/certificate-revocation/certificate-revocation';
+import { CsrUploadComponent } from './features/registered/csr-upload/csr-upload';
+import { AutogenerateComponent } from './features/registered/autogenerate/autogenerate';
 
 
 export const routes: Routes = [
@@ -42,6 +44,8 @@ export const routes: Routes = [
     {
       path: 'user', component: RegisteredLayout, children: [
         { path: 'my-certificates', component: CertificateListComponent },
+        { path: 'request-csr', component: CsrUploadComponent },
+        { path: 'generate-certificate', component: AutogenerateComponent },
         { path: '2fa', component: TwoFaComponent },
       ]
     },
