@@ -27,5 +27,5 @@ public interface AuthService {
     TwoFactorSetupResponseDTO setupTwoFactor(String email);
     LoginResponseDTO verifyTwoFactor(TwoFactorVerifyDTO request);
     void enableTwoFactor(String email, String totpCode);
-    void disableTwoFactor(String email, String totpCode);
+    void disableTwoFactor(String email);
 }

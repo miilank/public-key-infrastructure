@@ -345,16 +345,12 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public void disableTwoFactor(String email, String totpCode) {
+    public void disableTwoFactor(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
         if (!user.isTwoFactorEnabled()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "2FA is not enabled");
-        }
-
-        if (!verifyTotpCode(user, totpCode)) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid TOTP code");
         }
 
         user.setTwoFactorEnabled(false);

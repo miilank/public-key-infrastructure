@@ -65,9 +65,7 @@
     <div class="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
       <div class="bg-[#181818] rounded-md p-8 w-full max-w-md shadow-2xl">
         <h3 class="text-white text-lg font-semibold mb-4">Disable Two-Factor Authentication</h3>
-        <p class="text-gray-400 text-sm mb-4">Enter your current authenticator code to disable 2FA.</p>
-        <input type="text" [(ngModel)]="disableTotpCode" maxlength="6" placeholder="000000"
-               class="input-base w-full text-center tracking-widest text-lg mb-4"/>
+        <p class="text-gray-400 text-sm mb-4">Are you sure you want to disable 2FA?</p>
         @if (errorMessage) {
           <p class="text-red-400 text-sm mb-4">{{ errorMessage }}</p>
         }
@@ -76,7 +74,7 @@
                   class="flex-1 bg-red-600 text-white py-2 rounded-lg hover:bg-red-700 transition-colors">
             Disable
           </button>
-          <button (click)="showDisableModal = false; disableTotpCode = ''; errorMessage = null"
+          <button (click)="showDisableModal = false; errorMessage = null"
                   class="flex-1 border border-gray-600 text-gray-400 py-2 rounded-lg hover:border-gray-400 transition-colors">
             Cancel
           </button>
