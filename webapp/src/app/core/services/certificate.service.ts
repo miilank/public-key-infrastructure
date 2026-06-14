@@ -265,13 +265,15 @@ export class CertificateService {
               codeSigning:   'Code Signing',
               emailProtection: 'E-mail Protection',
               timeStamping:  'Time Stamping',
+              OCSPSigning:     'OCSP Signing',
+              '1.3.6.1.5.5.7.3.9':  'OCSP Signing',
               msCodeInd:     'Microsoft Individual Code Signing',
               msCodeCom:     'Microsoft Commercial Code Signing',
               msCTLSign:     'Microsoft Trust List Signing',
               msSGC:         'Microsoft Server Gated Crypto',
               nsSGC:         'Netscape Server Gated Crypto',
             };
-            const ekus = Object.keys(ekuNames).filter(k => ext[k]).map(k => ekuNames[k]);
+            const ekus = [...new Set(Object.keys(ekuNames).filter(k => ext[k]).map(k => ekuNames[k]))];
             lines.push(`                ${ekus.length > 0 ? ekus.join(', ') : '-'}`);
             break;
           }
