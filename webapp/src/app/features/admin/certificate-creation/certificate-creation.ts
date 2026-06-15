@@ -20,6 +20,9 @@ export interface AvailableIssuerDTO {
 }
 
 export interface CertificateCreationDTO {
+  // System
+  userEmail: string;
+
   // DN fields
   commonName: string;
   organizationName: string;
@@ -60,6 +63,7 @@ export interface CertificateCreationDTO {
 export class AdminCertificateCreationComponent {
   // DN fields
   commonName = '';
+  userEmail = '';
   organizationName = '';
   organizationUnit = '';
   locality = '';
@@ -210,6 +214,7 @@ export class AdminCertificateCreationComponent {
 
     const req: CertificateCreationDTO = {
       commonName: this.commonName,
+      userEmail: this.userEmail,
       organizationName: this.organizationName,
       organizationUnit: this.organizationUnit,
       locality: this.locality,
@@ -246,6 +251,6 @@ export class AdminCertificateCreationComponent {
 
   closeSuccessPopup() {
     this.creationSuccess = false;
-    this.router.navigate(['/certificates']);
+    this.router.navigate(['/admin/all-certificates']);
   }
 }

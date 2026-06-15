@@ -27,6 +27,26 @@
           }
         </div>
 
+        <!-- User email -->
+        <div class="flex flex-col gap-2">
+          <label class="text-white font-normal font-poppins">
+            User Email Address
+            <span class="text-gray-500 font-normal text-xs ml-1">(The user this certificate will be assigned to, not the address on the certificate)</span>
+          </label>
+          <input
+            type="email"
+            name="email"
+            [(ngModel)]="userEmail"
+            #userEmailCtrl="ngModel"
+            email
+            class="input-base w-full"
+            placeholder="user@example.com"
+          />
+          @if (userEmailCtrl.invalid && (userEmailCtrl.dirty || userEmailCtrl.touched)) {
+            <p class="text-red-400 text-xs"><span>Enter a valid email address.</span></p>
+          }
+        </div>
+
         <section class="space-y-6">
           <!-- Organization + Organization Unit -->
           <div class="grid grid-cols-2 gap-4">
@@ -414,16 +434,6 @@
 
         <!-- Submit -->
         <div class="pt-4">
-          <pre class="text-white text-xs">
-          certForm.valid: {{ certForm.valid }}
-          certForm.invalid: {{ certForm.invalid }}
-          formCanSubmit: {{ formCanSubmit }}
-          type: {{ type }}
-          issuerCertificateSerialNum: {{ issuerCertificateSerialNum }}
-          subjectPublicKeyBase64 length: {{ subjectPublicKeyBase64.length }}
-          subjectPrivateKeyBase64 length: {{ subjectPrivateKeyBase64.length }}
-          sansValid: {{ sansValid }}
-          </pre>
           <button
             type="submit"
             [disabled]="certForm.invalid || !formCanSubmit"

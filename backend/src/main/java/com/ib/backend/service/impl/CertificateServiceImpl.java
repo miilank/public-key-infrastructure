@@ -126,17 +126,21 @@ public class CertificateServiceImpl implements CertificateService {
 
     @Override
     public Certificate createCertificate(CertificateCreationDTO request, Authentication auth) {
-        User user = userRepository.findByEmail(auth.getName()).orElseThrow(() ->
+        User creatorUser = userRepository.findByEmail(auth.getName()).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error fetching user.")
+        );
+
+        User certificateUser = userRepository.findByEmail(request.getUserEmail()).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error fetching user.")
         );
 
         Organization certOrg;
-        if (user.getRole() == UserRole.CA) {
-            if (user.getOrganization() == null || user.getOrganization().isEmpty()) {
+        if (creatorUser.getRole() == UserRole.CA) {
+            if (creatorUser.getOrganization() == null || creatorUser.getOrganization().isEmpty()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CA user has no organization assigned.");
             }
 
-            certOrg = organizationRepository.findByName(user.getOrganization()).orElseThrow(() ->
+            certOrg = organizationRepository.findByName(creatorUser.getOrganization()).orElseThrow(() ->
                     new ResponseStatusException(HttpStatus.NOT_FOUND, "CA user's organization not found."));
         } else {
             certOrg = (request.getOrganizationName() != null && !request.getOrganizationName().isEmpty())
@@ -146,10 +150,10 @@ public class CertificateServiceImpl implements CertificateService {
         }
 
         Certificate issuer = request.getIssuerCertificateSerialNum() != null
-            ? getAndValidateIssuer(request.getIssuerCertificateSerialNum(), request, user, certOrg)
+            ? getAndValidateIssuer(request.getIssuerCertificateSerialNum(), request, creatorUser, certOrg)
             : null;
 
-        validateCertCreation(request, user, certOrg, issuer);
+        validateCertCreation(request, creatorUser, certificateUser, certOrg, issuer);
 
         PrivateKey signingKey;
         try {
@@ -175,12 +179,11 @@ public class CertificateServiceImpl implements CertificateService {
                             "CRL signer certificate not found."
                     ));
 
-            crlDistributionPointUrl = validateOrCreateCrlAndSigner(
-                    crlSigner,
-                    user,
-                    certOrg
-            );
+        } else {
+            crlSigner = issuer;
         }
+
+        crlDistributionPointUrl = validateOrCreateCrlAndSigner(crlSigner, creatorUser, certOrg);
 
         String pem;
         try {
@@ -203,7 +206,7 @@ public class CertificateServiceImpl implements CertificateService {
             encryptedKey = keyManagementService.encryptPrivateKey(request.getSubjectPrivateKeyBase64(), certOrg);
         }
 
-        Certificate cert = buildCertificateEntity(request, pem, serialNumber, issuer, user, certOrg, encryptedKey);
+        Certificate cert = buildCertificateEntity(request, pem, serialNumber, issuer, certificateUser, certOrg, encryptedKey);
         cert.setCrlIssuer(crlSigner);
 
         return certificateRepository.save(cert);
@@ -249,20 +252,25 @@ public class CertificateServiceImpl implements CertificateService {
         return issuer;
     }
 
-    void validateCertCreation(CertificateCreationDTO request, User user, Organization certOrg, Certificate issuer) {
-        if(user.getRole() == UserRole.CA) {
+    void validateCertCreation(CertificateCreationDTO request, User creator, User certificateUser, Organization certOrg, Certificate issuer) {
+        if(creator.getRole() == UserRole.CA) {
             if(request.getType() == CertificateType.ROOT) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "CA users cannot issue root certificates.");
             if (certOrg == null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CA user must belong to an organization.");
             }
-            if (request.getType() == CertificateType.INTERMEDIATE || request.getType() == CertificateType.END_ENTITY) {
-                if (!certOrg.getName().equals(user.getOrganization())) {
-                    throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                            "CA user can issue certificates only for their own organization.");
-                }
+//            if (!certOrg.getName().equals(creator.getOrganization())) {
+//                throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+//                        "CA user can issue certificates only for their own organization.");
+//            }
+
+            if (!certOrg.getName().equals(creator.getOrganization())
+                    || !certOrg.getName().equals(certificateUser.getOrganization())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "CA user can issue certificates only for their own organization.");
             }
+
         }
-        else if(user.getRole() == UserRole.USER) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        else if(creator.getRole() == UserRole.USER) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         if (request.getType() == CertificateType.ROOT && request.getIssuerCertificateSerialNum() != null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Root certificates cannot have an issuer.");
         }
@@ -916,7 +924,11 @@ public class CertificateServiceImpl implements CertificateService {
     }
 
     @Override
-    public void revokeCert(CertificateRevocationDTO request) {
+    public void revokeCert(Authentication auth, CertificateRevocationDTO request) {
+        User user = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "User not found."));
+
         Certificate target = certificateRepository.findBySerialNumber(request.getTargetSerial())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Target certificate not found."
@@ -924,8 +936,20 @@ public class CertificateServiceImpl implements CertificateService {
 
         Certificate issuer = target.getCrlIssuer();
 
+        if(issuer == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Certificate cannot be revoked because it has no valid CRL distribution point.");
+        }
+
         if(!hasCrlSignKeyUsage(issuer)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This issuer does not have CRL signing permissions.");
+        }
+
+        if(user.getRole() == UserRole.CA && !target.getOrganization().getName().equals(user.getOrganization())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "CAs can only revoke certificates issued by their organization.");
+        }
+
+        if(user.getRole() == UserRole.USER && !target.getUser().equals(user)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Users can only revoke certificates issued to them.");
         }
 
         Organization org = issuer.getOrganization();

@@ -12,6 +12,8 @@ import java.util.List;
 @Data
 @AllArgsConstructor @NoArgsConstructor
 public class CertificateCreationDTO {
+    private String userEmail;
+
     private String commonName;
     private String organizationName;
     private String organizationUnit;

@@ -32,6 +32,9 @@ export interface CurrentUserDTO {
   templateUrl: './ca-certificate-creation.html'
 })
 export class CaCertificateCreationComponent implements OnInit {
+  // System
+  userEmail = '';
+
   // DN fields
   commonName = '';
   organizationName = '';
@@ -251,6 +254,7 @@ export class CaCertificateCreationComponent implements OnInit {
 
     const req: CertificateCreationDTO = {
       commonName: this.commonName,
+      userEmail: this.userEmail,
       organizationName: this.organizationName,
       organizationUnit: this.organizationUnit,
       locality: this.locality,
@@ -287,6 +291,6 @@ export class CaCertificateCreationComponent implements OnInit {
 
   closeSuccessPopup() {
     this.creationSuccess = false;
-    this.router.navigate(['/certificates']);
+    this.router.navigate(['/ca/org-certificates']);
   }
 }
