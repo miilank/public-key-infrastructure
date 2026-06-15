@@ -102,7 +102,7 @@ export class AutogenerateComponent implements OnInit {
 
     this.certificateService.autogenerate(req).subscribe({
       next: (blob) => {
-        this.saveBlob(blob, 'certificate.p12');
+        this.saveBlob(blob, `certificate-${Date.now()}.p12`);
         this.isSubmitting = false;
         this.success = true;
         this.cdr.detectChanges();

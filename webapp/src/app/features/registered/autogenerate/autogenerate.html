@@ -4,8 +4,8 @@
 
       <h1 class="text-white text-xl font-semibold mb-2">Generate Certificate</h1>
       <p class="text-gray-400 text-sm mb-8">
-        The system generates the key pair for you. The private key is <span class="text-white">never stored</span> — you'll
-        download it once now in a PKCS12 (.p12) file. Afterwards only the certificate (.pem / .cer) is available.
+        We generate the key pair for you. Your private key is <span class="text-white">never stored</span> on the server,
+        so you download it now in a PKCS12 (.p12) file. Later you can download only the certificate (.pem / .cer).
       </p>
 
       <form #f="ngForm" (ngSubmit)="onSubmit()" class="space-y-6">
