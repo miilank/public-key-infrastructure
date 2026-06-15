@@ -25,7 +25,7 @@ public interface CertificateService {
 
     ResponseEntity<byte[]> downloadKeystore(Long id, String password, Authentication auth);
 
-    void revokeCert(CertificateRevocationDTO request);
+    void revokeCert(Authentication auth, CertificateRevocationDTO request);
 
     byte[] getCRL(String issuerSerial);
 

@@ -81,8 +81,9 @@ public class CertificateController {
     }
 
     @PutMapping("/revoke")
-    public ResponseEntity<Void> revokeCertificate(@RequestBody CertificateRevocationDTO request) {
-        certificateService.revokeCert(request);
+    @PreAuthorize("hasAnyRole('USER', 'CA', 'ADMIN')")
+    public ResponseEntity<Void> revokeCertificate(Authentication auth, @RequestBody CertificateRevocationDTO request) {
+        certificateService.revokeCert(auth, request);
         return ResponseEntity.ok().build();
     }
 

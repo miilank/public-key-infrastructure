@@ -104,7 +104,7 @@ export class CACertificateRevocationComponent {
 
   closeSuccessPopup(): void {
     this.revocationSuccess = false;
-    this.router.navigate(['/certificates']);
+    this.router.navigate(['/ca/org-certificates']);
   }
 
   private normalizeSerial(serial: string): string {

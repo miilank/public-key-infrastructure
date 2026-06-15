@@ -104,7 +104,7 @@ export class AdminCertificateRevocationComponent {
 
   closeSuccessPopup(): void {
     this.revocationSuccess = false;
-    this.router.navigate(['/certificates']);
+    this.router.navigate(['/admin/all-certificates']);
   }
 
   private normalizeSerial(serial: string): string {

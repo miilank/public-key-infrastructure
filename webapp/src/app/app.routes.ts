@@ -19,6 +19,7 @@ import { AdminCertificateRevocationComponent } from './features/admin/certificat
 import { CACertificateRevocationComponent } from './features/ca/certificate-revocation/certificate-revocation';
 import { CsrUploadComponent } from './features/registered/csr-upload/csr-upload';
 import { AutogenerateComponent } from './features/registered/autogenerate/autogenerate';
+import { UserCertificateRevocationComponent } from './features/registered/certificate-revocation/certificate-revocation';
 
 
 export const routes: Routes = [
@@ -47,6 +48,7 @@ export const routes: Routes = [
         { path: 'request-csr', component: CsrUploadComponent },
         { path: 'generate-certificate', component: AutogenerateComponent },
         { path: '2fa', component: TwoFaComponent },
+        { path: 'revoke-certificate', component: UserCertificateRevocationComponent },
       ]
     },
     { path: '', redirectTo: 'sign-in', pathMatch: 'full' },
