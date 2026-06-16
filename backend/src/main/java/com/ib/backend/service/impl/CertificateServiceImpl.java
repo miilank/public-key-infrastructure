@@ -638,7 +638,7 @@ public class CertificateServiceImpl implements CertificateService {
 
         String encodedSerial = URLEncoder.encode(crlSigner.getSerialNumber(), StandardCharsets.UTF_8);
 
-        return "http://localhost:8080" + "/api/crls/" + encodedSerial + ".crl";
+        return "https://localhost:8443" + "/api/crls/" + encodedSerial + ".crl";
     }
 
     private void validateExistingCrl(CRL crl, Certificate crlSigner) {
