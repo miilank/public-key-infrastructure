@@ -91,6 +91,7 @@ export class CACertificateRevocationComponent {
       next: () => {
         this.isSubmitting = false;
         this.revocationSuccess = true;
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.isSubmitting = false;
@@ -98,6 +99,7 @@ export class CACertificateRevocationComponent {
           err?.error?.message ||
           err?.message ||
           'Certificate revocation failed. Please try again.';
+        this.cdr.detectChanges();
       }
     });
   }
