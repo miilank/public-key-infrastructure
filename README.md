@@ -1,8 +1,40 @@
-# Public Key Infrastructure
+## Public Key Infrastructure
 
-### Pregled sistema
+> Sistem za centralizovano izdavanje, čuvanje i upravljanje digitalnim sertifikatima prema **X.509** standardu.
 
-Sistem implementira infrastrukturu javnih ključeva (PKI) koja podržava centralizovano izdavanje, čuvanje i upravljanje digitalnim sertifikatima prema X.509 standardu.
+### Sadržaj
+
+- [Pregled](#pregled)
+- [Tehnologije](#tehnologije)
+- [Korisničke uloge](#korisničke-uloge)
+- [Funkcionalnosti](#funkcionalnosti)
+- [Kriptografska arhitektura](#kriptografska-arhitektura)
+- [Hijerarhija ključeva](#hijerarhija-ključeva)
+- [Lanac poverenja](#lanac-poverenja)
+- [Neki bitni servisi](#neki-bitni-servisi)
+- [Konfiguracija](#konfiguracija)
+- [HTTPS](#https)
+
+---
+
+### Pregled
+
+Aplikacija implementira **infrastrukturu javnih ključeva** koja podržava izdavanje sertifikata na svim nivoima hijerarhije (Root CA - Intermediate CA - End-Entity), njihovo bezbedno čuvanje, preuzimanje u obliku keystore-a, povlačenje uz CRL proveru, kao i kompletan sistem autentikacije sa dvofaktorskom zaštitom.
+
+Sistem prati dobre prakse iz oblasti kriptografije: privatni ključevi se nikad ne čuvaju u plaintext obliku, koristi se trostepena hijerarhija ključeva za njihovu zaštitu, a sva komunikacija ide preko HTTPS-a.
+
+---
+
+### Tehnologije
+
+**Backend**
+- Java 21, Spring Boot 4
+- Spring Security + JWT (access / refresh token)
+- Bouncy Castle
+- PostgreSQL
+
+**Frontend**
+- Angular 21
 
 ---
 
@@ -14,92 +46,223 @@ Sistem implementira infrastrukturu javnih ključeva (PKI) koja podržava central
 | CA korisnik | Izdaje i vidi sertifikate samo za svoju organizaciju |
 | Obični korisnik | Vidi samo svoje EE sertifikate, može uploadovati CSR (Certificate Signing Request) |
 
+
+<p align="center">
+  <img src="docs/slike/00-login.png" alt="PKI sistem" width="720"/>
+</p>
+
+---
+
+### Funkcionalnosti
+
+#### 1. Registracija i aktivacija naloga
+
+Obični korisnici se registruju preko forme (email, lozinka uz minimalne zahteve jačine, ime, prezime, organizacija). Pored osnovnih podataka korisnik unosi i **svoj javni ključ**, koji server čuva i koristi za verifikaciju identiteta.
+
+Nakon uspešne registracije korisniku se šalje mejl sa aktivacionim linkom.
+
+Klikom na link otvara se stranica gde korisnik uploaduje **svoj privatni ključ**.
+
+<p align="center">
+  <img src="docs/slike/01-registration.png" alt="PKI sistem" width="720"/>
+</p>
+
+<p align="center">
+  <img src="docs/slike/02-registration.png" alt="PKI sistem" width="720"/>
+</p>
+
+#### 2. Registracija CA korisnika
+
+Administrator kreira organizaciju i CA korisnika unutar nje. CA korisnik dobija mejl sa aktivacionim linkom koji vodi na stranicu za postavljanje lozinke.
+
+<p align="center">
+  <img src="docs/slike/03-org-creation.png" alt="PKI sistem" width="720"/>
+</p>
+
+<p align="center">
+  <img src="docs/slike/04-ca-registration.png" alt="PKI sistem" width="720"/>
+</p>
+
+<p align="center">
+  <img src="docs/slike/05-ca-registration.png" alt="PKI sistem" width="720"/>
+</p>
+
+#### 3. Prijava i rad sa tokenima
+
+Prijava ide preko email-a i lozinke. Po uspešnoj prijavi generišu se **access token** (kratak životni vek) i **refresh token** (znatno duži). Access token se šalje kroz zaglavlje svakog narednog zahteva, a po isteku se obnavlja pomoću refresh tokena.
+
+#### 4. Dvofaktorska autentikacija (2FA)
+
+Obični korisnik može u profilu uključiti obaveznu 2FA. Pri prijavi tada, uz lozinku, unosi i kod iz authenticator aplikacije (Google / Microsoft Authenticator). Povezivanje ide skeniranjem QR koda.
+
+<p align="center">
+  <img src="docs/slike/06-user-2fa.png" alt="PKI sistem" width="720"/>
+</p>
+
+<p align="center">
+  <img src="docs/slike/07-user-2fa.png" alt="PKI sistem" width="720"/>
+</p>
+
+<p align="center">
+  <img src="docs/slike/08-user-2fa.png" alt="PKI sistem" width="720"/>
+</p>
+
+<p align="center">
+  <img src="docs/slike/09-user-2fa.png" alt="PKI sistem" width="720"/>
+</p>
+
+#### 5. Izdavanje sertifikata
+
+Sistem podržava izdavanje na svim nivoima, sa proizvoljnim brojem intermediate nivoa. Korisnik unosi podatke o vlasniku (X500Name), period važenja, ekstenzije,... i bira CA izdavaoca. Pre potpisivanja proverava se **validnost izdavaoca**: period važenja, ispravnost potpisa i status povučenosti.
+
+Admin kreira sertifikat i ima pregled svih sertifikata u sistemu.
+<p align="center">
+  <img src="docs/slike/10-admin-certificate-creation-1.png" alt="PKI sistem" width="720"/>
+</p>
+
+<p align="center">
+  <img src="docs/slike/11-admin-certificate-creation-2.png" alt="PKI sistem" width="720"/>
+</p>
+
+<p align="center">
+  <img src="docs/slike/12-admin-certificates.png" alt="PKI sistem" width="720"/>
+</p>
+
+Kada kliknemo na `View`:
+<p align="center">
+  <img src="docs/slike/13-admin-certificates-view.png" alt="PKI sistem" width="720"/>
+</p>
+
+CA može da izdaje sertifikat i ima pregled sertifikata na nivou svoje organizacije(slično kao prethodno prikazano).
+
+<p align="center">
+  <img src="docs/slike/14-ca-certificates.png" alt="PKI sistem" width="720"/>
+</p>
+
+Krajnji korisnik može pribaviti sertifikat na dva načina: slanjem zahteva za potpisivanje (CSR) sertifikacionom telu ili automatskim generisanjem (autogenerate), pri čemu sistem sam kreira par ključeva.
+
+<p align="center">
+  <img src="docs/slike/15-ee-certificates.png" alt="PKI sistem" width="720"/>
+</p>
+
+#### 6. Čuvanje sertifikata
+
+Privatni ključevi se u bazi čuvaju **enkriptovani ključem organizacije**, koji je sam enkriptovan master ključem (vidi [Hijerarhiju ključeva](#hijerarhija-ključeva)). Master ključ nikad ne ulazi u bazu.
+
+#### 7. Preuzimanje sertifikata
+
+Sertifikat i pripadajući privatni ključ se na serveru pakuju u **keystore (PKCS12)**. Ako se preuzima bez privatnog ključa, dostupan je `.cer` / `.pem` format.
+
+<p align="center">
+  <img src="docs/slike/16-certificate-download.png" alt="PKI sistem" width="720"/>
+</p>
+
+#### 8. CSR (Certificate Signing Request)
+
+End-entity korisnik lokalno generiše ključeve (npr. preko `openssl`-a), pravi CSR i uploaduje ga u `.pem` formatu. Bira CA za potpis i trajanje (uz poštovanje trajanja izabranog CA). Server nikad ne vidi privatni ključ.
+
+Alternativa je **autogenerate** - server generiše par ključeva i nudi preuzimanje keystore-a *odmah* nakon generisanja; privatni ključ se ne može preuzeti naknadno.
+
+<p align="center">
+  <img src="docs/slike/17-ee-csr-request.png" alt="PKI sistem" width="720"/>
+</p>
+
+<p align="center">
+  <img src="docs/slike/18-ee-autogenerate-1.png" alt="PKI sistem" width="720"/>
+</p>
+
+<p align="center">
+  <img src="docs/slike/19-ee-autogenerate-2.png" alt="PKI sistem" width="720"/>
+</p>
+
+#### 9. Pregled sertifikata
+
+- Administrator vidi **sve** sertifikate
+<p align="center">
+  <img src="docs/slike/12-admin-certificates.png" alt="PKI sistem" width="720"/>
+</p>
+
+- CA korisnik ima pregled sertifikata na nivou **svoje organizacije**
+<p align="center">
+  <img src="docs/slike/14-ca-certificates.png" alt="PKI sistem" width="720"/>
+</p>
+
+- Obični korisnik vidi **svoje EE** sertifikate
+<p align="center">
+  <img src="docs/slike/20-ee-certificates.png" alt="PKI sistem" width="720"/>
+</p>
+
+
+#### 10. Povlačenje sertifikata (Revocation)
+
+Svaki korisnik može povući svoj sertifikat uz obavezno navođenje **razloga iz X.509 standarda**. Povučeni sertifikati (i njihovi ključevi) se više ne nude za dalje izdavanje. Provera povučenosti se vrši preko **CRL** servisa (`CRL Distribution Point` ekstenzija u sertifikatu).
+
+<p align="center">
+  <img src="docs/slike/21-revoke-certificate.png" alt="PKI sistem" width="720"/>
+</p>
+
+#### 11. Rotacija master ključa
+
+Sistem podržava periodičnu rotaciju master ključa (npr. svakih 6 meseci). Pri rotaciji se generiše novi master ključ, a svi podaci enkriptovani starim ključem se automatski re-enkriptuju novim - bez narušavanja performansi tokom redovne upotrebe.
+
 ---
 
 ### Kriptografska arhitektura
 
-Svaki sertifikat sadrži sljedeće atribute:
+Stvarni sertifikat se čuva kao **PEM enkodovani X.509 v3** sadržaj u koloni `certificateData`.
 
-- **commonName** – CN, ime osobe ili servera
-- **organizationName** – O, naziv organizacije
-- **organizationUnit** – OU, odjeljenje unutar organizacije
-- **locality** – L, grad
-- **state** – S, provincija ili regija
-- **country** – C, dvoslovni kod države (npr. RS)
-- **email** – E, email adresa vlasnika
-- **validFrom / validTo** – period važenja sertifikata
-- **serialNumber** – jedinstven identifikator sertifikata u sistemu
-- **type** – tip sertifikata: ROOT CA, INTERMEDIATE CA ili END_ENTITY
-- **status** – trenutni status: ACTIVE, REVOKED(povučen od strane administratora iako nije istekao rok validnosti) ili EXPIRED(istekao rok validnosti)
-- **issuer** – referenca na sertifikat koji je potpisao ovaj sertifikat (null za ROOT); ovaj atribut zajedno sa atributom `type` čini lanac povjerenja
-- **user** – korisnik koji posjeduje sertifikat (samo za END_ENTITY, null za CA sertifikate, tj. za sertifikate koji imaju pravo da potpisuju druge sertifikate svojim privatnim RSA ključem)
-- **organization** – organizacija kojoj sertifikat pripada
-- **encryptedPrivateKey** – RSA privatni ključ vlasnika, enkriptovan AES ključem organizacije prije upisa u bazu
-- **certificateData** je PEM enkodovani X.509 v3 sertifikat koji sadrži:
-   - **Version** – verzija X.509 standarda (v3)
-   - **Serial number** – serijski broj sertifikata
-   - **Signature algorithm** – algoritam korišten za potpis (SHA256withRSA)
-   - **Issuer** – X500Name onoga ko je potpisao (CN, O, OU, L, S, C, E)
-   - **Validity** – period važenja (validFrom, validTo)
-   - **Subject** – X500Name vlasnika (CN, O, OU, L, S, C, E)
-   - **Public key** – RSA javni ključ vlasnika
-   - **Extensions**:
-      - BasicConstraints – da li sertifikat ima CA prava (CA: TRUE za ROOT i INTERMEDIATE, CA: FALSE za END_ENTITY)
-      - KeyUsage – namjena ključa (keyCertSign za CA sertifikate, digitalSignature za END_ENTITY)
-      - SubjectKeyIdentifier – jedinstveni identifikator javnog ključa
-      - CRL Distribution Points – URL za provjeru povučenosti sertifikata
-   - **Signature** – digitalni potpis issuera (SHA-256 hash sadržaja enkriptovan RSA privatnim ključem issuera); unutar je sertifikata ali je fizički odvojen od njega
+#### Proces potpisivanja sertifikata
 
-Bouncy Castle biblioteka automatski upisuje version, signature algorithm, signature(sam ga izračunava), ostalo programer navodi kroz builder.
+Kada issuer (Root CA ili Intermediate CA) potpisuje novi sertifikat:
 
-X500Name polja (commonName, organizationName, organizationUnit, locality, state, country, email) su izvučena kao zasebne kolone radi lakšeg pretražavanja u bazi, ali su ta ista polja sadržana i unutar `certificateData`. Atributi kao type, status, user i organization su dodatni atributi van X.509 standarda koji služe za upravljanje sertifikatima u sistemu.
+1. Pre kreiranja potpisa, generišu se RSA ključevi za novi sertifikat (javni i privatni)
+2. Uzimaju se svi podaci novog sertifikata(po X.509, dakle neki atributi ne upadaju, kao RSA privatni ključ) uključujući njegov javni ključ
+3. Izračunava se SHA-256 hash tih podataka
+4. Hash se enkriptuje RSA privatnim ključem issuera – rezultat je digitalni potpis
+5. Potpis se ugrađuje u sertifikat zajedno sa svim ostalim podacima
+6. Celi sertifikat se serijalizuje u PEM format i čuva u `certificateData`
 
-`certificateData` je jedini atribut koji sadrži stvarni X.509 sertifikat – sve ostalo su pomoćni podaci. Čuva se direktno u bazi u PEM formatu.
+Bouncy Castle biblioteka automatski obavlja korake 3-6.
 
-Po X.509 standardu, kombinacija `(issuer, serialNumber)` mora biit jedinstvena u cijelom sistemu(koristi se za identifikaciju sertifikata u CRL listi povučenih sertifikata).
+Provera potpisa funkcioniše obrnuto: uzima se javni ključ issuera iz njegovog `certificateData`, dekriptuje se potpis, izračunava se hash sadržaja i poredi sa dekriptovanim hashom. Bouncy Castle to radi jednim pozivom `certificate.verify(issuerPublicKey)`.
+
+#### Čuvanje privatnih ključeva
 
 Privatni ključ se čuva u `encryptedPrivateKey` koloni u tabeli `certificates`, ali nije prisutan za sve sertifikate:
 
-- **ROOT i INTERMEDIATE** – uvijek imaju privatni ključ u bazi jer se koristi za potpisivanje novih sertifikata
+- **ROOT i INTERMEDIATE** – uvek imaju privatni ključ u bazi jer se koristi za potpisivanje novih sertifikata
 - **END_ENTITY (autogenerate)** – server generiše RSA par, privatni ključ se enkriptuje i privremeno čuva samo da bi korisnik mogao preuzeti keystore odmah nakon generisanja; korisnik ne može naknadno preuzeti privatni ključ
 - **END_ENTITY (CSR upload)** – korisnik sam generiše ključeve lokalno i serveru šalje samo CSR sa javnim ključem; server nikad ne vidi privatni ključ i `encryptedPrivateKey` ostaje null
 
 Privatni ključ se nikad ne čuva u plaintext obliku.
 
-### Proces potpisivanja sertifikata
+#### Simetrični algoritam - AES-256-GCM
 
-Kada issuer (Root CA ili Intermediate CA) potpisuje novi sertifikat:
+Specifikacija nalaže da se kriptografski algoritmi dobro istraže i da se primene dobre prakse. Na osnovu toga odabran je AES-256-GCM kao algoritam za svu simetričnu enkripciju u sistemu.
 
-1. Prije kreiranja potpisa, generišu se RSA ključevi za novi sertifikat (javni i privatni)
-2. Uzimaju se svi podaci novog sertifikata(po X.509, dakle neki atributi ne upadaju, kao RSA privatni ključ) uključujući njegov javni ključ
-3. Izračunava se SHA-256 hash tih podataka
-4. Hash se enkriptuje RSA privatnim ključem issuera – rezultat je digitalni potpis
-5. Potpis se ugrađuje u sertifikat zajedno sa svim ostalim podacima
-6. Cijeli sertifikat se serijalizuje u PEM format i čuva u `certificateData`
+AES-256 je simetrični algoritam koji koristi 256-bitni ključ, što ga čini otpornim na brute force napade. GCM (Galois/Counter Mode) je mod rada koji uz enkripciju pruža i proveru integriteta podataka kroz authentication tag – svaka izmena enkriptovanih podataka u bazi biće detektovana pri dekripciji.
 
-Bouncy Castle biblioteka automatski obavlja korake 3-6.
-
-Provjera potpisa funkcioniše obrnuto: uzima se javni ključ issuera iz njegovog `certificateData`, dekriptuje se potpis, izračunava se hash sadržaja i poredi sa dekriptovanim hashom. Bouncy Castle to radi jednim pozivom `certificate.verify(issuerPublicKey)`.
+Svaka enkripcija generiše novi nasumični IV (Initialization Vector) od 12 bajtova. IV osigurava da isti plaintext enkriptovan istim ključem svaki put daje drugačiji rezultat, čime se sprečava analiza uzoraka. IV nije tajan i čuva se uz enkriptovane podatke – spojeni su u jedan Base64 string koji se upisuje u bazu.
 
 ---
 
 ### Hijerarhija ključeva
 
-Sistem koristi trostepenu hijerarhiju ključeva za zaštitu privatnih ključeva sertifikata.
+Trostepena zaštita privatnih ključeva sertifikata:
 
 ```
 masterKey (AES-256-GCM)
-    └── enkriptuje - orgKey (AES-256-GCM) per organizacija
-                        └── enkriptuje - RSA privatni ključ sertifikata
+    └── enkriptuje → orgKey (AES-256-GCM) - po organizaciji
+                        └── enkriptuje → RSA privatni ključ sertifikata
 ```
 
 #### Master key
 
-- Jedan AES-256-GCM ključ za cijeli sistem
-- Čuva se u `application.properties` kao environment variable (`encryption.master-key`)
+- Jedan AES-256-GCM ključ za celi sistem
+- Čuva se u `application.properties` (`encryption.master-key`)
 - Nikad ne ulazi u bazu
 - Sve ostalo u sistemu zavisi od njega
-- Sistem podržava periodičnu rotaciju master ključa (npr. svakih 6 mjeseci ili godinu dana), pri čemu se svi podaci enkriptovani starim ključem automatski re-enkriptuju novim.
+- Sistem podržava periodičnu rotaciju master ključa (npr. svakih 6 meseci ili godinu dana), pri čemu se svi podaci enkriptovani starim ključem automatski re-enkriptuju novim.
 
 #### Organization key (orgKey)
 
@@ -116,17 +279,7 @@ masterKey (AES-256-GCM)
 
 ---
 
-### Algoritam – AES-256-GCM
-
-Specifikacija nalaže da se kriptografski algoritmi dobro istraže i da se primijene dobre prakse. Na osnovu toga odabran je AES-256-GCM kao algoritam za svu simetričnu enkripciju u sistemu.
-
-AES-256 je simetrični algoritam koji koristi 256-bitni ključ, što ga čini otpornim na brute force napade. GCM (Galois/Counter Mode) je mod rada koji uz enkripciju pruža i provjeru integriteta podataka kroz authentication tag – svaka izmjena enkriptovanih podataka u bazi biće detektovana pri dekripciji.
-
-Svaka enkripcija generiše novi nasumični IV (Initialization Vector) od 12 bajtova. IV osigurava da isti plaintext enkriptovan istim ključem svaki put daje drugačiji rezultat, čime se sprječava analiza uzoraka. IV nije tajan i čuva se uz enkriptovane podatke – spojeni su u jedan Base64 string koji se upisuje u bazu.
-
----
-
-### Lanac povjerenja
+### Lanac poverenja
 
 ```
 Root CA (self-signed, issuer = null)
@@ -140,16 +293,16 @@ Root CA (self-signed, issuer = null)
 
 ---
 
-### Servisi
+### Neki bitni servisi
 
-### CryptoService
+#### CryptoService
 
 Bavi se AES-256-GCM operacijama:
 - `encrypt(plaintext, keyBase64)` – enkriptuje string, vraća Base64 (IV + ciphertext)
 - `decrypt(encryptedData, keyBase64)` – dekriptuje Base64 string
 - `generateKey()` – generiše novi random AES-256 ključ
 
-### KeyManagementService
+#### KeyManagementService
 
 Bavi se upravljanjem ključevima:
 - `generateOrgKey(organization)` – kreira i čuva enkriptovani org ključ za organizaciju
@@ -159,7 +312,7 @@ Bavi se upravljanjem ključevima:
 
 ---
 
-### Tok pri kreiranju organizacije
+#### Tok pri kreiranju organizacije
 
 ```
 1. Kreira se Organization entitet
@@ -169,7 +322,7 @@ Bavi se upravljanjem ključevima:
    - čuva enkriptovani orgKey u organization_keys tabeli
 ```
 
-### Tok pri čuvanju sertifikata
+#### Tok pri čuvanju sertifikata
 
 ```
 1. Generišu se RSA ključevi za novi sertifikat
@@ -183,7 +336,7 @@ Bavi se upravljanjem ključevima:
 5. encryptedPrivateKey - u bazu
 ```
 
-### Tok pri čitanju privatnog ključa
+#### Tok pri čitanju privatnog ključa
 
 ```
 1. Uzme encryptedPrivateKey iz certificates tabele
@@ -198,11 +351,44 @@ Bavi se upravljanjem ključevima:
 
 ---
 
-### Tehnologije
+### Konfiguracija
 
-- Java 21, Spring Boot 4
-- PostgreSQL
-- Bouncy Castle (bcprov-jdk18on, bcpkix-jdk18on)
-- Spring Security + JWT
-- Angular 21 (frontend)
+Stvarni `application.properties` je u `.gitignore` jer sadrži master ključ i kredencijale. Master ključ se mogao čuvati u environment variables, ali u ovom projektu to nije tako implementirano.
 
+Ovde se nalazi **`application.properties`** sa svim potrebnim ključevima i prekrivenim (placeholder) vrednostima - kopiraj ga i popuni svojim podacima.
+
+```
+spring.application.name=backend
+
+spring.datasource.url=jdbc:postgresql://localhost:5432/ib
+spring.datasource.username=<DB_USERNAME>
+spring.datasource.password=<DB_PASSWORD>
+
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
+
+jwt.expiration=900000
+jwt.refresh-expiration=604800000
+jwt.secret=<JWT_SECRET_BASE64>
+
+encryption.master-key=<MASTER_KEY_BASE64>
+
+sendgrid.api.key=<SENDGRID_API_KEY>
+sendgrid.from.email=<FROM_EMAIL>
+
+server.port=8443
+
+spring.ssl.bundle.pem.local.keystore.certificate=file:certs/server-certificate.pem
+spring.ssl.bundle.pem.local.keystore.private-key=file:certs/server-key.pem
+
+server.ssl.bundle=local
+
+encryption.rotation.cron=0 0 0 1 */6 *
+```
+
+---
+
+### HTTPS
+
+Komunikacija između klijenta i servera ide preko **HTTPS-a**.
