@@ -220,7 +220,7 @@ Kada issuer (Root CA ili Intermediate CA) potpisuje novi sertifikat:
 3. Izračunava se SHA-256 hash tih podataka
 4. Hash se enkriptuje RSA privatnim ključem issuera – rezultat je digitalni potpis
 5. Potpis se ugrađuje u sertifikat zajedno sa svim ostalim podacima
-6. Celi sertifikat se serijalizuje u PEM format i čuva u `certificateData`
+6. Ceo sertifikat se serijalizuje u PEM format i čuva u `certificateData`
 
 Bouncy Castle biblioteka automatski obavlja korake 3-6.
 
@@ -258,7 +258,7 @@ masterKey (AES-256-GCM)
 
 #### Master key
 
-- Jedan AES-256-GCM ključ za celi sistem
+- Jedan AES-256-GCM ključ za ceo sistem
 - Čuva se u `application.properties` (`encryption.master-key`)
 - Nikad ne ulazi u bazu
 - Sve ostalo u sistemu zavisi od njega
