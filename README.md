@@ -391,4 +391,11 @@ encryption.rotation.cron=0 0 0 1 */6 *
 
 ### HTTPS
 
-Komunikacija između klijenta i servera ide preko **HTTPS-a**.
+Backend servira isključivo HTTPS na portu `8443`.
+
+Frontend se može pokrenuti u dva režima:
+
+- `npm start` - HTTP (razvoj)
+- `npm run start-https` - HTTPS
+
+Za potpunu HTTPS komunikaciju između klijenta i servera koristi se `npm run start-https`.
