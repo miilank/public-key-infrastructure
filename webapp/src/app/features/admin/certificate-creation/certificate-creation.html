@@ -28,6 +28,26 @@
           }
         </div>
 
+        <!-- User email -->
+          <div class="flex flex-col gap-2">
+            <label class="text-white font-normal font-poppins">
+              User Email Address
+              <span class="text-gray-500 font-normal text-xs ml-1">(The user this certificate will be assigned to, not the address on the certificate)</span>
+            </label>
+            <input
+              type="email"
+              name="email"
+              [(ngModel)]="userEmail"
+              #userEmailCtrl="ngModel"
+              email
+              class="input-base w-full"
+              placeholder="user@example.com"
+            />
+            @if (userEmailCtrl.invalid && (userEmailCtrl.dirty || userEmailCtrl.touched)) {
+              <p class="text-red-400 text-xs"><span>Enter a valid email address.</span></p>
+            }
+          </div>
+
         <section class="space-y-6">
           <!-- Organization + Organization Unit -->
           <div class="grid grid-cols-2 gap-4">
@@ -159,7 +179,7 @@
           </div>
         </section>
 
-        <!-- Certificate Type + Issuer ID -->
+        <!-- Certificate Type + Issuer ID + CRL ID -->
         <div class="grid grid-cols-2 gap-4">
           <div class="flex flex-col gap-2">
             <label class="text-white font-normal font-poppins">Certificate Type</label>
@@ -179,7 +199,8 @@
           <div class="flex flex-col gap-2">
             <label class="text-white font-normal font-poppins">
               Issuer Serial Number
-              <span class="text-gray-500 font-normal text-xs ml-1">(Leave empty for root)</span></label>
+              <span class="text-gray-500 font-normal text-xs ml-1">(Leave empty for root)</span>
+            </label>
             <input
               name="issuerCertificateSerialNum"
               [(ngModel)]="issuerCertificateSerialNum"
@@ -187,6 +208,28 @@
               placeholder="Serial Number"
             />
           </div>
+        </div>
+
+
+        <div class="flex flex-col gap-2">
+          <label class="text-white font-normal font-poppins">
+            CRL Signer Serial Number
+            <span class="text-gray-500 font-normal text-xs ml-1">(optional)</span>
+          </label>
+          <input
+            type="text"
+            name="crlSignerSerialNumber"
+            [(ngModel)]="crlSignerSerialNumber"
+            list="availableCrlSignerSerials"
+            class="input-base w-full"
+            placeholder="CRL signer serial"
+          />
+
+          <datalist id="availableCrlSignerSerials">
+            @for (serial of availableCrlSignerSerials; track serial) {
+              <option [value]="serial"></option>
+            }
+          </datalist>
         </div>
 
         <!-- Valid From + Valid To -->

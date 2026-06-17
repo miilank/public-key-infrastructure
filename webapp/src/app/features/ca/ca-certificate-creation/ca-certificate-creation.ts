@@ -32,6 +32,9 @@ export interface CurrentUserDTO {
   templateUrl: './ca-certificate-creation.html'
 })
 export class CaCertificateCreationComponent implements OnInit {
+  // System
+  userEmail = '';
+
   // DN fields
   commonName = '';
   organizationName = '';
@@ -56,6 +59,12 @@ export class CaCertificateCreationComponent implements OnInit {
   // Extensions
   sans: SanEntry[] = [];
   extendedKeyUsages: string[] = [];
+
+
+  // CRL
+  crlSignerSerialNumber: string | null = null;
+  availableCrlSignerSerials: string[] = [];
+
 
   certificateTypes: CertificateType[] = ['INTERMEDIATE', 'END_ENTITY'];
   sanTypes: SanType[] = ['DNS', 'IP', 'EMAIL', 'URI'];
@@ -83,6 +92,20 @@ export class CaCertificateCreationComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadCurrentUserAndSetup();
+    this.loadAvailableCRLs();
+  }
+
+  private loadAvailableCRLs(): void {
+    this.certificateService.getAvailableCrlSigners().subscribe({
+      next: (signers: AvailableIssuerDTO[]) => {
+        this.availableCrlSignerSerials = signers.map(((signer) => signer.serialNumber));
+
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Failed to load available CRL signers:', err);
+      }
+    });
   }
 
   loadCurrentUserAndSetup(): void {
@@ -225,9 +248,13 @@ export class CaCertificateCreationComponent implements OnInit {
     this.isSubmitting = true;
     let issuerSerial : string | null = this.issuerCertificateSerialNum ? this.issuerCertificateSerialNum.toUpperCase().replaceAll(":", "").trim() : null;
 
+    let crlSignerSerial: string | null = this.crlSignerSerialNumber
+    ? this.crlSignerSerialNumber.toUpperCase().replaceAll(":", "").trim()
+    : null;
 
     const req: CertificateCreationDTO = {
       commonName: this.commonName,
+      userEmail: this.userEmail,
       organizationName: this.organizationName,
       organizationUnit: this.organizationUnit,
       locality: this.locality,
@@ -240,6 +267,7 @@ export class CaCertificateCreationComponent implements OnInit {
       validTo: this.validTo,
       type: this.type,
       issuerCertificateSerialNum: issuerSerial,
+      crlSignerSerialNumber: crlSignerSerial,
       subjectPrivateKeyBase64: this.subjectPrivateKeyBase64,
       subjectPublicKeyBase64: this.subjectPublicKeyBase64,
       subjectAlternativeNames: this.sans.filter(s => s.value.trim().length > 0),
@@ -263,6 +291,6 @@ export class CaCertificateCreationComponent implements OnInit {
 
   closeSuccessPopup() {
     this.creationSuccess = false;
-    this.router.navigate(['/certificates']);
+    this.router.navigate(['/ca/org-certificates']);
   }
 }

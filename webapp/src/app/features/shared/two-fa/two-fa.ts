@@ -73,16 +73,15 @@ export class TwoFaComponent implements OnInit, OnDestroy {
   confirmDisable2fa() {
     this.successMessage = null;
     this.errorMessage = null;
-    this.authService.disable2fa(this.disableTotpCode).subscribe({
+    this.authService.disable2fa().subscribe({
       next: () => {
         this.twoFactorEnabled = false;
         this.showDisableModal = false;
-        this.disableTotpCode = '';
         this.successMessage = 'Two-factor authentication disabled.';
         this.cdr.detectChanges();
       },
       error: (err) => {
-        this.errorMessage = err.error?.message || 'Invalid code. Please try again.';
+        this.errorMessage = err.error?.message || 'Failed to disable 2FA.';
         this.cdr.detectChanges();
       }
     });

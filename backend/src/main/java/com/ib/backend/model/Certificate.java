@@ -59,6 +59,9 @@ public class Certificate {
     @ManyToOne
     private Certificate issuer;
 
+    @ManyToOne
+    private Certificate crlIssuer;
+
     // User who owns this certificate (null for CA certificates)
     @ManyToOne
     private User user;

@@ -109,8 +109,8 @@ public class AuthController {
 
     @PostMapping("/2fa/disable")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<Void> disableTwoFactor(Authentication auth, @RequestBody TwoFactorEnableDTO request) {
-        authService.disableTwoFactor(auth.getName(), request.getTotpCode());
+    public ResponseEntity<Void> disableTwoFactor(Authentication auth) {
+        authService.disableTwoFactor(auth.getName());
         return ResponseEntity.ok().build();
     }
 

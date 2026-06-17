@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { ConfigService } from './config.service';
 import { CertificateCreationDTO } from '../../features/admin/certificate-creation/certificate-creation';
 import * as forge from 'node-forge';
+import { CertificateRevocationDTO } from '../../features/admin/certificate-revocation/certificate-revocation';
 
 export interface CertificateDTO {
   id: number;
@@ -23,6 +24,52 @@ export interface CertificateDTO {
   certificateData: string;
 }
 
+export interface CrlDTO {
+  id: number,
+  dateModified: Date,
+  issuerName: string,
+  issuerOrganization: string,
+  issuerSerialNumber: string,
+  CRLData: string,
+}
+
+export interface UserAvailableIssuerDTO {
+  serialNumber: string;
+  commonName: string;
+  type: string;
+  organizationName: string;
+}
+
+export interface CsrCertificateRequestDTO {
+  csrPem: string;
+  issuerSerialNumber: string;
+  validFrom: string;
+  validTo: string;
+}
+
+export interface SanEntryFE {
+  type: 'DNS' | 'IP' | 'EMAIL' | 'URI';
+  value: string;
+}
+
+export interface AutogenerateCertificateDTO {
+  commonName: string;
+  organizationName: string;
+  organizationUnit: string;
+  locality: string;
+  state: string;
+  country: string;
+  email: string;
+  surname: string;
+  givenName: string;
+  validFrom: string;
+  validTo: string;
+  issuerSerialNumber: string;
+  keystorePassword: string;
+  subjectAlternativeNames: SanEntryFE[];
+  extendedKeyUsages: string[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class CertificateService {
   constructor(private http: HttpClient, private config: ConfigService) {}
@@ -33,6 +80,10 @@ export class CertificateService {
 
   createCertificate(req: CertificateCreationDTO) : Observable<Object> {
     return this.http.post(`${this.config.baseUrl}/certificates`, req);
+  }
+
+  revokeCertificate(req: CertificateRevocationDTO) : Observable<Object> {
+    return this.http.put(`${this.config.baseUrl}/certificates/revoke`, req)
   }
 
   getAllCertificates() {
@@ -47,6 +98,10 @@ export class CertificateService {
     return this.http.get<any[]>(`${this.config.baseUrl}/certificates/available-ca-issuers`);
   }
 
+  getAvailableCrlSigners() {
+    return this.http.get<any[]>(`${this.config.baseUrl}/certificates/available-crl-signers`);
+  }
+
   downloadCertificate(id: number, format: 'pem' | 'cer'): Observable<Blob> {
     return this.http.get(`${this.config.baseUrl}/certificates/${id}/download?format=${format}`, {
       responseType: 'blob'
@@ -55,6 +110,24 @@ export class CertificateService {
 
   downloadPkcs12(id: number, password: string): Observable<Blob> {
     return this.http.get(`${this.config.baseUrl}/certificates/${id}/download-keystore?password=${encodeURIComponent(password)}`, {
+      responseType: 'blob'
+    });
+  }
+
+  getAvailableCRLs(): Observable<CrlDTO[]> {
+    return this.http.get<CrlDTO[]>(`${this.config.baseUrl}/crls/available-crls`)
+  }
+
+  getUserAvailableIssuers(): Observable<UserAvailableIssuerDTO[]> {
+    return this.http.get<UserAvailableIssuerDTO[]>(`${this.config.baseUrl}/certificates/issuers`);
+  }
+
+  issueFromCsr(req: CsrCertificateRequestDTO): Observable<Object> {
+    return this.http.post(`${this.config.baseUrl}/certificates/csr`, req);
+  }
+
+  autogenerate(req: AutogenerateCertificateDTO): Observable<Blob> {
+    return this.http.post(`${this.config.baseUrl}/certificates/autogenerate`, req, {
       responseType: 'blob'
     });
   }
@@ -105,8 +178,9 @@ export class CertificateService {
       // Distinguished Name (DN) je niz atributa koji identifikuju entitet.
       // Svaki atribut ima kratko ime (shortName) kao CN, O, OU, C, itd.
       // Rezultat je npr: "CN = google.com, O = Google LLC, C = US"
+      const dnShort: Record<string, string> = { surname: 'SN', givenName: 'GN' };
       const formatDN = (attrs: any[]): string =>
-        attrs.map((a: any) => `${a.shortName} = ${a.value}`).join(', ');
+        attrs.map((a: any) => `${a.shortName || dnShort[a.name] || a.name || a.type} = ${a.value}`).join(', ');
 
       // Uzimamo naziv algoritma potpisa iz mape, ili OID ako nije poznat
       const alg = algMap[cert.siginfo.algorithmOid] ?? cert.siginfo.algorithmOid;
@@ -191,13 +265,15 @@ export class CertificateService {
               codeSigning:   'Code Signing',
               emailProtection: 'E-mail Protection',
               timeStamping:  'Time Stamping',
+              OCSPSigning:     'OCSP Signing',
+              '1.3.6.1.5.5.7.3.9':  'OCSP Signing',
               msCodeInd:     'Microsoft Individual Code Signing',
               msCodeCom:     'Microsoft Commercial Code Signing',
               msCTLSign:     'Microsoft Trust List Signing',
               msSGC:         'Microsoft Server Gated Crypto',
               nsSGC:         'Netscape Server Gated Crypto',
             };
-            const ekus = Object.keys(ekuNames).filter(k => ext[k]).map(k => ekuNames[k]);
+            const ekus = [...new Set(Object.keys(ekuNames).filter(k => ext[k]).map(k => ekuNames[k]))];
             lines.push(`                ${ekus.length > 0 ? ekus.join(', ') : '-'}`);
             break;
           }

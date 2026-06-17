@@ -4,7 +4,7 @@ import { Injectable } from "@angular/core";
   providedIn: 'root'
 })
 export class ConfigService {
-  public baseUrl = 'http://localhost:8080/api';
+  public baseUrl = 'https://localhost:8443/api';
 
   public loginUrl = this.baseUrl + '/auth/login';
   public registerUrl = this.baseUrl + '/auth/register';

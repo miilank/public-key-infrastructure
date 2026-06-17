@@ -151,8 +151,8 @@ export class AuthService {
     return this.http.post<void>(`${this.config.baseUrl}/auth/2fa/enable`, { totpCode });
   }
 
-  public disable2fa(totpCode: string): Observable<void> {
-    return this.http.post<void>(`${this.config.baseUrl}/auth/2fa/disable`, { totpCode });
+  public disable2fa(): Observable<void> {
+    return this.http.post<void>(`${this.config.baseUrl}/auth/2fa/disable`, {});
   }
 
   public verify2fa(pendingToken: string, totpCode: string): Observable<LoginResponseDto> {

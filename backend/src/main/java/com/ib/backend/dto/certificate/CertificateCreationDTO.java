@@ -12,12 +12,16 @@ import java.util.List;
 @Data
 @AllArgsConstructor @NoArgsConstructor
 public class CertificateCreationDTO {
+    private String userEmail;
+
     private String commonName;
     private String organizationName;
     private String organizationUnit;
     private String locality;
     private String state;
     private String country;
+
+    private String crlSignerSerialNumber;
 
     private String email;
     private String surname;

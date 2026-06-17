@@ -17,6 +17,9 @@ export class RegisteredSidebar {
   ngOnInit() {
     this.items = [
       { label: 'My Certificates', route: '/user/my-certificates' },
+      { label: 'Request via CSR', route: '/user/request-csr' },
+      { label: 'Generate Certificate', route: '/user/generate-certificate' },
+      { label: 'Revoke Certificate', route: '/user/revoke-certificate' },
       { label: '2FA', route: '/user/2fa' },
     ];
   }

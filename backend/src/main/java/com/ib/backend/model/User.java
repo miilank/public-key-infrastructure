@@ -38,7 +38,7 @@ public class User {
     @Column(nullable=false)
     private String organization;
 
-    @Column
+    @Column(columnDefinition = "TEXT")
     private String publicKey;
 
     @Column(nullable = false)

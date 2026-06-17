@@ -7,7 +7,7 @@ import {FormsModule} from '@angular/forms';
 @Component({
   selector: 'app-ca-certificate-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, HeaderComponent],
+  imports: [CommonModule, FormsModule],
   templateUrl: './ca-certificate-list.component.html'
 })
 export class CaCertificateListComponent implements OnInit {

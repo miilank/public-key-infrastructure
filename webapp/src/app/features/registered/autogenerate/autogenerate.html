@@ -1,0 +1,165 @@
+<div class="min-h-screen flex flex-col bg-linear-to-b from-app-accent to-[#f7f7f7] font-poppins">
+  <main class="flex-1 flex items-center justify-center px-4 py-8">
+    <div class="w-full max-w-3xl bg-[#181818] rounded-md px-8 py-10 md:px-12 md:py-12 shadow-xl">
+
+      <h1 class="text-white text-xl font-semibold mb-2">Generate Certificate</h1>
+      <p class="text-gray-400 text-sm mb-8">
+        We generate the key pair for you. Your private key is <span class="text-white">never stored</span> on the server,
+        so you download it now in a PKCS12 (.p12) file. Later you can download only the certificate (.pem / .cer).
+      </p>
+
+      <form #f="ngForm" (ngSubmit)="onSubmit()" class="space-y-6">
+
+        <div class="flex flex-col gap-2">
+          <label class="text-white">Common Name</label>
+          <input name="cn" [(ngModel)]="commonName" required minlength="2" class="input-base w-full" placeholder="Common Name" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex flex-col gap-2">
+            <label class="text-white">Organization <span class="text-gray-500 text-xs">(optional)</span></label>
+            <input name="o" [(ngModel)]="organizationName" class="input-base w-full" placeholder="Organization" />
+          </div>
+          <div class="flex flex-col gap-2">
+            <label class="text-white">Organization Unit <span class="text-gray-500 text-xs">(optional)</span></label>
+            <input name="ou" [(ngModel)]="organizationUnit" class="input-base w-full" placeholder="Department" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex flex-col gap-2">
+            <label class="text-white">Given Name <span class="text-gray-500 text-xs">(optional)</span></label>
+            <input name="gn" [(ngModel)]="givenName" class="input-base w-full" placeholder="First name" />
+          </div>
+          <div class="flex flex-col gap-2">
+            <label class="text-white">Surname <span class="text-gray-500 text-xs">(optional)</span></label>
+            <input name="sn" [(ngModel)]="surname" class="input-base w-full" placeholder="Last name" />
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label class="text-white">Email <span class="text-gray-500 text-xs">(optional)</span></label>
+          <input type="email" name="e" [(ngModel)]="email" class="input-base w-full" placeholder="user@example.com" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-4">
+          <div class="flex flex-col gap-2">
+            <label class="text-white">Locality <span class="text-gray-500 text-xs">(optional)</span></label>
+            <input name="l" [(ngModel)]="locality" class="input-base w-full" placeholder="City" />
+          </div>
+          <div class="flex flex-col gap-2">
+            <label class="text-white">State <span class="text-gray-500 text-xs">(optional)</span></label>
+            <input name="st" [(ngModel)]="state" class="input-base w-full" placeholder="State" />
+          </div>
+          <div class="flex flex-col gap-2">
+            <label class="text-white">Country <span class="text-gray-500 text-xs">(optional)</span></label>
+            <input name="c" [(ngModel)]="country" maxlength="2" class="input-base w-full" placeholder="CC" />
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label class="text-white">Issuing CA</label>
+          <select name="issuer" [(ngModel)]="issuerSerialNumber" required class="input-base w-full">
+            <option value="" disabled>Select a CA</option>
+            @for (i of issuers; track i.serialNumber) {
+              <option [value]="i.serialNumber">{{ i.commonName }} ({{ i.type }} — {{ i.organizationName }})</option>
+            }
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex flex-col gap-2">
+            <label class="text-white">Valid From</label>
+            <input type="datetime-local" name="validFrom" [(ngModel)]="validFrom" required class="input-base w-full" />
+          </div>
+          <div class="flex flex-col gap-2">
+            <label class="text-white">Valid To</label>
+            <input type="datetime-local" name="validTo" [(ngModel)]="validTo" required class="input-base w-full" />
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label class="text-white">PKCS12 Password</label>
+          <input type="password" name="ksp" [(ngModel)]="keystorePassword" required class="input-base w-full"
+                 placeholder="Password for the .p12 file" />
+          <span class="text-gray-500 text-xs">You'll need this to open the .p12 in OpenSSL / Portecle.</span>
+        </div>
+
+        <section class="space-y-6 border-t border-gray-700 pt-6">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <label class="text-white">Subject Alternative Names <span class="text-gray-500 text-xs">(optional)</span></label>
+              <button type="button" (click)="addSan()" class="text-xs text-app-accent hover:text-app-accent-dark">+ Add SAN</button>
+            </div>
+            @for (san of sans; track $index) {
+              <div class="flex gap-2 items-start">
+                <select [name]="'sanType_' + $index" [(ngModel)]="san.type" class="input-base w-28 shrink-0">
+                  @for (t of sanTypes; track t) { <option [value]="t">{{ t }}</option> }
+                </select>
+                <input [name]="'sanValue_' + $index" [(ngModel)]="san.value" required class="input-base flex-1" placeholder="value" />
+                <button type="button" (click)="removeSan($index)" class="text-gray-500 hover:text-red-400 mt-2.5">✕</button>
+              </div>
+            }
+          </div>
+
+          <div class="flex flex-col gap-3">
+            <label class="text-white">Extended Key Usage <span class="text-gray-500 text-xs">(optional)</span></label>
+            <div class="grid grid-cols-2 gap-2">
+              @for (eku of availableEKUs; track eku.value) {
+                <label class="flex items-center gap-3 px-3 py-2.5 rounded-lg border cursor-pointer transition-colors"
+                       [class.border-app-accent]="isEkuSelected(eku.value)" [class.border-gray-700]="!isEkuSelected(eku.value)">
+                  <input type="checkbox" class="hidden" [checked]="isEkuSelected(eku.value)" (change)="toggleEku(eku.value)" />
+                  <div class="w-4 h-4 rounded border-2 flex items-center justify-center shrink-0"
+                       [class.bg-app-accent]="isEkuSelected(eku.value)" [class.border-gray-500]="!isEkuSelected(eku.value)">
+                    @if (isEkuSelected(eku.value)) {
+                      <svg class="w-2.5 h-2.5 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                      </svg>
+                    }
+                  </div>
+                  <span class="text-sm" [class.text-gray-400]="!isEkuSelected(eku.value)" [class.text-white]="isEkuSelected(eku.value)">{{ eku.label }}</span>
+                </label>
+              }
+            </div>
+          </div>
+        </section>
+
+        <div class="pt-2">
+          <button type="submit" [disabled]="!canSubmit || isSubmitting"
+                  class="w-full bg-app-accent text-black text-sm py-3 rounded-lg hover:bg-app-accent-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+            @if (isSubmitting) { <span>Generating...</span> } @else { <span>Generate & Download .p12</span> }
+          </button>
+        </div>
+
+        <p class="text-center text-sm text-gray-400">
+          <a routerLink="/user/my-certificates" class="text-app-accent hover:text-app-accent-dark">Back to My Certificates</a>
+        </p>
+      </form>
+    </div>
+  </main>
+
+  @if (success) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center">
+      <div class="absolute inset-0 bg-black/50"></div>
+      <div class="relative z-10 w-full max-w-sm bg-white rounded-2xl shadow-xl p-6 text-center space-y-4">
+        <svg class="w-16 h-16 text-green-500 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <h2 class="text-lg font-semibold text-gray-900">Certificate Generated!</h2>
+        <p class="text-sm text-gray-600">Your .p12 (certificate + private key) has been downloaded. The private key cannot be downloaded again later.</p>
+        <button (click)="closeSuccess()" class="mt-2 px-6 py-2 rounded-full text-sm bg-app-accent text-app-dark hover:bg-app-accent-dark transition">
+          View Certificates
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (error) {
+    <div class="fixed top-4 right-4 z-50 bg-red-50 border border-red-200 rounded-lg p-4 shadow-lg max-w-md">
+      <div class="flex items-start gap-3">
+        <p class="text-sm text-red-800 flex-1">{{ error }}</p>
+        <button (click)="error = null" class="text-red-500 hover:text-red-700">✕</button>
+      </div>
+    </div>
+  }
+</div>
